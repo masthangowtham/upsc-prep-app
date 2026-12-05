@@ -1,17 +1,24 @@
 /**
  * PrepPulse — Quiz Engine
  * Features:
- * - Dynamic exam catalog + JSON exam loading (fallback to exam.json)
+ * - Dynamic exam catalog + cache-busted JSON exam loading (fallback to exam.json)
  * - Full Mock with selectable question count + Fisher-Yates randomization
  * - Topic-Wise practice with per-topic question count steppers
  * - Real govt exam pace timer: totalSeconds = selectedCount * secondsPerQuestion
- * - Sequential test-taker numbering (#1, #2...) + subtle developer Question ID badge
- * - Question palette (desktop sidebar + mobile drawer), Mark for Review, hidden stopwatch
- * - Immediate review + Google Apps Script POST + localStorage backup with Q&A snapshot
+ * - Option Strike-Through (eliminate button + right-click)
+ * - Confidence Tagging (Sure / 50-50 / Guess) synced to Google Sheets & localStorage
+ * - PWA service worker registration + Android/iOS home-screen install banner
  */
 (function () {
   const { escapeHtml, formatClock, formatDurationHuman, isWebhookConfigured } = window.AppUtils;
   const CFG = window.APP_CONFIG || {};
+  const PWA_DISMISS_KEY = "preppulse_pwa_dismissed";
+
+  const CONFIDENCE_LABELS = {
+    sure: "Sure",
+    "50-50": "50-50",
+    guess: "Guess"
+  };
 
   const state = {
     catalog: [],
@@ -26,6 +33,8 @@
     currentIndex: 0,
     answers: [],
     marked: [],
+    confidence: [], // "sure" | "50-50" | "guess" | ""
+    eliminated: [], // Array<Set<number>>
     visited: [],
     timeSpentMs: [],
     activeQuestionStartedAt: null,
@@ -37,10 +46,18 @@
 
     // Review state
     lastPayload: null,
-    reviewFilter: "all"
+    reviewFilter: "all",
+
+    // PWA install prompt
+    deferredInstallPrompt: null
   };
 
   const els = {
+    pwaInstallBanner: document.getElementById("pwaInstallBanner"),
+    pwaInstallText: document.getElementById("pwaInstallText"),
+    pwaInstallActionBtn: document.getElementById("pwaInstallActionBtn"),
+    pwaInstallDismissBtn: document.getElementById("pwaInstallDismissBtn"),
+
     loadingView: document.getElementById("loadingView"),
     loadingStatus: document.getElementById("loadingStatus"),
     lobbyView: document.getElementById("lobbyView"),
@@ -79,6 +96,7 @@
     qTopicBadge: document.getElementById("qTopicBadge"),
     qSubTopicBadge: document.getElementById("qSubTopicBadge"),
     qDevIdBadge: document.getElementById("qDevIdBadge"),
+    confidenceGroup: document.getElementById("confidenceGroup"),
     markReviewBtn: document.getElementById("markReviewBtn"),
     markReviewLabel: document.getElementById("markReviewLabel"),
     qText: document.getElementById("qText"),
@@ -116,7 +134,57 @@
     reviewList: document.getElementById("reviewList")
   };
 
+  function cacheBustUrl(url) {
+    const sep = url.includes("?") ? "&" : "?";
+    return `${url}${sep}v=${Date.now()}`;
+  }
+
+  // =========================================================================
+  // PWA Registration & Home-Screen Install Banner
+  // =========================================================================
+  function initPwa() {
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {
+          // Ignore registration issues on file:// or unsupported hosts
+        });
+      });
+    }
+
+    const isStandalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      window.navigator.standalone === true;
+    const isDismissed = localStorage.getItem(PWA_DISMISS_KEY) === "1";
+
+    if (isStandalone || isDismissed || !els.pwaInstallBanner) return;
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      state.deferredInstallPrompt = e;
+      els.pwaInstallText.textContent =
+        "Install PrepPulse on your home screen for full-screen, distraction-free mock tests.";
+      els.pwaInstallActionBtn.classList.remove("hidden");
+      els.pwaInstallBanner.classList.remove("hidden");
+    });
+
+    window.addEventListener("appinstalled", () => {
+      state.deferredInstallPrompt = null;
+      els.pwaInstallBanner.classList.add("hidden");
+    });
+
+    const ua = window.navigator.userAgent || "";
+    const isIos = /iphone|ipad|ipod/i.test(ua);
+    const isSafari = /safari/i.test(ua) && !/crios|fxios|edgios/i.test(ua);
+    if (isIos && isSafari) {
+      els.pwaInstallText.innerHTML =
+        'Install for full-screen focus: tap <strong>Share</strong> &rarr; <strong>Add to Home Screen</strong>.';
+      els.pwaInstallActionBtn.classList.add("hidden");
+      els.pwaInstallBanner.classList.remove("hidden");
+    }
+  }
+
   async function init() {
+    initPwa();
     bindEvents();
     try {
       await loadCatalog();
@@ -131,7 +199,7 @@
   async function loadCatalog() {
     const catalogFile = CFG.CATALOG_FILE || "exams.json";
     try {
-      const res = await fetch(catalogFile, { cache: "no-store" });
+      const res = await fetch(cacheBustUrl(catalogFile), { cache: "no-store" });
       if (!res.ok) throw new Error("Catalog missing");
       const data = await res.json();
       if (Array.isArray(data.exams) && data.exams.length > 0) {
@@ -154,7 +222,7 @@
   }
 
   async function loadExamFile(filePath, catalogItem) {
-    const res = await fetch(filePath, { cache: "no-store" });
+    const res = await fetch(cacheBustUrl(filePath), { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status} loading ${filePath}`);
     const data = await res.json();
     if (!Array.isArray(data.questions) || data.questions.length === 0) {
@@ -340,6 +408,8 @@
     state.currentIndex = 0;
     state.answers = new Array(questions.length).fill(null);
     state.marked = new Array(questions.length).fill(false);
+    state.confidence = new Array(questions.length).fill("");
+    state.eliminated = Array.from({ length: questions.length }, () => new Set());
     state.visited = new Array(questions.length).fill(false);
     state.timeSpentMs = new Array(questions.length).fill(0);
     state.submitted = false;
@@ -405,11 +475,39 @@
     }
   }
 
+  function toggleEliminateOption(optIdx) {
+    const elimSet = state.eliminated[state.currentIndex];
+    if (!elimSet) return;
+    if (elimSet.has(optIdx)) {
+      elimSet.delete(optIdx);
+    } else {
+      elimSet.add(optIdx);
+      // Deselect if the user strikes out their currently chosen option
+      if (state.answers[state.currentIndex] === optIdx) {
+        state.answers[state.currentIndex] = null;
+      }
+    }
+    renderQuestion();
+    renderPalette();
+  }
+
+  function selectOption(optIdx) {
+    const elimSet = state.eliminated[state.currentIndex];
+    if (elimSet && elimSet.has(optIdx)) {
+      elimSet.delete(optIdx);
+    }
+    state.answers[state.currentIndex] = optIdx;
+    renderQuestion();
+    renderPalette();
+  }
+
   function renderQuestion() {
     const q = state.activeQuestions[state.currentIndex];
     const total = state.activeQuestions.length;
     const selected = state.answers[state.currentIndex];
     const isMarked = state.marked[state.currentIndex];
+    const activeConf = state.confidence[state.currentIndex] || "";
+    const elimSet = state.eliminated[state.currentIndex] || new Set();
 
     els.quizProgressText.textContent = `Question ${state.currentIndex + 1} of ${total} (Randomized)`;
     els.progressFill.style.width = `${((state.currentIndex + 1) / total) * 100}%`;
@@ -424,22 +522,42 @@
     els.markReviewBtn.classList.toggle("is-marked", isMarked);
     els.markReviewLabel.textContent = isMarked ? "Marked" : "Mark for Review";
 
+    if (els.confidenceGroup) {
+      els.confidenceGroup.querySelectorAll("[data-confidence]").forEach((pill) => {
+        const isOn = pill.dataset.confidence === activeConf;
+        pill.classList.toggle("active", isOn);
+        pill.setAttribute("aria-pressed", String(isOn));
+      });
+    }
+
     const letters = ["A", "B", "C", "D"];
     els.optionsList.innerHTML = q.options
       .map((opt, idx) => {
         const isSelected = selected === idx;
+        const isEliminated = elimSet.has(idx);
+        const letter = letters[idx] || String(idx + 1);
         return `
-          <button type="button" class="option-btn ${isSelected ? "selected" : ""}" data-opt-idx="${idx}" role="radio" aria-checked="${isSelected}">
-            <span class="option-key">${letters[idx] || idx + 1}</span>
-            <span class="option-label">${escapeHtml(opt)}</span>
-          </button>
+          <div class="option-row ${isSelected ? "selected" : ""} ${isEliminated ? "option-eliminated" : ""}" data-row-idx="${idx}">
+            <button type="button" class="option-btn ${isSelected ? "selected" : ""} ${isEliminated ? "option-eliminated" : ""}" data-opt-idx="${idx}" role="radio" aria-checked="${isSelected}">
+              <span class="option-key">${letter}</span>
+              <span class="option-label">${escapeHtml(opt)}</span>
+            </button>
+            <button
+              type="button"
+              class="option-elim-btn ${isEliminated ? "active" : ""}"
+              data-elim-idx="${idx}"
+              aria-label="${isEliminated ? `Restore option ${letter}` : `Strike through option ${letter}`}"
+              aria-pressed="${isEliminated}"
+              title="${isEliminated ? "Restore option" : "Strike through option (or right-click)"}"
+            >&times;</button>
+          </div>
         `;
       })
       .join("");
 
     els.prevBtn.disabled = state.currentIndex === 0;
     els.nextBtn.disabled = state.currentIndex === total - 1;
-    els.clearBtn.disabled = selected === null;
+    els.clearBtn.disabled = selected === null && elimSet.size === 0 && !activeConf;
   }
 
   function renderPalette() {
@@ -526,6 +644,7 @@
         status,
         markedForReview: Boolean(state.marked[idx]),
         timeSpentSeconds,
+        confidence: state.confidence[idx] || "",
         // Snapshot stored locally for offline history Q&A view (stripped before Apps Script POST)
         _snapshot: {
           text: q.text,
@@ -557,6 +676,8 @@
       totalTimeSeconds,
       finalScore,
       maxScore,
+      positiveMarks: pos,
+      negativeMarks: neg,
       totalQuestions: state.activeQuestions.length,
       correctCount,
       incorrectCount,
@@ -609,7 +730,7 @@
       const data = await res.json().catch(() => ({ status: "ok" }));
       if (data.status === "error") throw new Error(data.message || "Script error");
       els.syncStatusText.innerHTML =
-        `<span class="badge badge-success">Synced to Google Sheets</span> Your score and per-question timings are saved.`;
+        `<span class="badge badge-success">Synced to Google Sheets</span> Your score, timings, and confidence tags are saved.`;
     } catch (err) {
       els.syncStatusText.innerHTML =
         `<span class="badge badge-danger">Sync Failed</span> Saved locally in browser. (${escapeHtml(err.message)})`;
@@ -672,6 +793,11 @@
           statusBadge = `<span class="badge badge-danger">Incorrect (-${neg})</span>`;
         }
 
+        const confLabel = CONFIDENCE_LABELS[entry.confidence];
+        const confBadge = confLabel
+          ? `<span class="badge badge-conf badge-conf-${escapeHtml(entry.confidence)}">${escapeHtml(confLabel)}</span>`
+          : "";
+
         const optionsHtml = q.options
           .map((opt, oIdx) => {
             const isCorrect = oIdx === q.correctAnswerIndex;
@@ -703,6 +829,7 @@
                 ${q.subTopic ? `<span class="badge badge-neutral">${escapeHtml(q.subTopic)}</span>` : ""}
                 <span class="dev-id-badge" title="Developer Question ID">ID: ${escapeHtml(entry.questionId)}</span>
                 ${entry.markedForReview ? `<span class="badge badge-review">Marked</span>` : ""}
+                ${confBadge}
               </div>
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                 <span class="badge badge-neutral mono">${entry.timeSpentSeconds}s spent</span>
@@ -732,6 +859,23 @@
   // Event Listeners
   // =========================================================================
   function bindEvents() {
+    if (els.pwaInstallActionBtn) {
+      els.pwaInstallActionBtn.addEventListener("click", async () => {
+        if (!state.deferredInstallPrompt) return;
+        state.deferredInstallPrompt.prompt();
+        await state.deferredInstallPrompt.userChoice.catch(() => null);
+        state.deferredInstallPrompt = null;
+        els.pwaInstallBanner.classList.add("hidden");
+      });
+    }
+
+    if (els.pwaInstallDismissBtn) {
+      els.pwaInstallDismissBtn.addEventListener("click", () => {
+        localStorage.setItem(PWA_DISMISS_KEY, "1");
+        els.pwaInstallBanner.classList.add("hidden");
+      });
+    }
+
     els.examSwitcherGrid.addEventListener("click", async (e) => {
       const btn = e.target.closest("[data-catalog-idx]");
       if (!btn) return;
@@ -820,13 +964,38 @@
 
     els.startExamBtn.addEventListener("click", startQuiz);
 
+    // Option selection & Strike-Through button
     els.optionsList.addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-opt-idx]");
-      if (!btn) return;
-      state.answers[state.currentIndex] = Number(btn.dataset.optIdx);
-      renderQuestion();
-      renderPalette();
+      const elimBtn = e.target.closest("[data-elim-idx]");
+      if (elimBtn) {
+        e.stopPropagation();
+        toggleEliminateOption(Number(elimBtn.dataset.elimIdx));
+        return;
+      }
+      const optBtn = e.target.closest("[data-opt-idx]");
+      if (!optBtn) return;
+      selectOption(Number(optBtn.dataset.optIdx));
     });
+
+    // Desktop right-click strike-through
+    els.optionsList.addEventListener("contextmenu", (e) => {
+      const row = e.target.closest("[data-row-idx]");
+      if (!row) return;
+      e.preventDefault();
+      toggleEliminateOption(Number(row.dataset.rowIdx));
+    });
+
+    // Confidence toggle pills
+    if (els.confidenceGroup) {
+      els.confidenceGroup.addEventListener("click", (e) => {
+        const pill = e.target.closest("[data-confidence]");
+        if (!pill) return;
+        const level = pill.dataset.confidence;
+        state.confidence[state.currentIndex] =
+          state.confidence[state.currentIndex] === level ? "" : level;
+        renderQuestion();
+      });
+    }
 
     els.markReviewBtn.addEventListener("click", () => {
       state.marked[state.currentIndex] = !state.marked[state.currentIndex];
@@ -836,6 +1005,10 @@
 
     els.clearBtn.addEventListener("click", () => {
       state.answers[state.currentIndex] = null;
+      state.confidence[state.currentIndex] = "";
+      if (state.eliminated[state.currentIndex]) {
+        state.eliminated[state.currentIndex].clear();
+      }
       renderQuestion();
       renderPalette();
     });
@@ -889,9 +1062,7 @@
       else if (["1", "2", "3", "4"].includes(e.key)) {
         const idx = Number(e.key) - 1;
         if (idx < state.activeQuestions[state.currentIndex].options.length) {
-          state.answers[state.currentIndex] = idx;
-          renderQuestion();
-          renderPalette();
+          selectOption(idx);
         }
       } else if (e.key.toLowerCase() === "m") {
         state.marked[state.currentIndex] = !state.marked[state.currentIndex];

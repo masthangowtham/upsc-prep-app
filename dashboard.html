@@ -4,7 +4,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#2563eb" />
   <title>PrepPulse — Super Analytics Dashboard</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -69,7 +73,7 @@
     <section id="dashEmpty" class="card empty-state hidden">
       <h2 style="margin-top:0;">No Exam Attempts Yet</h2>
       <p style="max-width:48ch;margin:0 auto 18px;">
-        Take your first mock test to see your score trend, topic accuracy, and per-question speed analytics here.
+        Take your first mock test to see your score trend, topic accuracy, guesswork audit, and study streak here.
       </p>
       <a href="index.html" class="btn btn-primary">Take a Mock Test</a>
     </section>
@@ -100,12 +104,80 @@
         </div>
       </div>
 
+      <!-- Consistency & Study Streak Card -->
+      <div class="card streak-card">
+        <div class="streak-head">
+          <div>
+            <h2 class="chart-title">Consistency &amp; Study Streak</h2>
+            <p class="streak-sub">Overall daily test habit across the last 12 weeks</p>
+          </div>
+          <span class="badge badge-primary mono" id="streakWeekBadge">This Week: 0 / 5 exams</span>
+        </div>
+
+        <div class="streak-stats-row">
+          <div class="streak-stat">
+            <div class="streak-stat-val" id="streakCurrent">0 days</div>
+            <div class="streak-stat-lbl">Current Streak</div>
+          </div>
+          <div class="streak-stat">
+            <div class="streak-stat-val" id="streakBest">0 days</div>
+            <div class="streak-stat-lbl">Best Streak</div>
+          </div>
+          <div class="streak-stat">
+            <div class="streak-stat-val" id="streakTotalDays">0 days</div>
+            <div class="streak-stat-lbl">Active Days (12w)</div>
+          </div>
+        </div>
+
+        <div class="heatmap-scroll">
+          <div class="heatmap-layout">
+            <div class="heatmap-day-labels" aria-hidden="true">
+              <span>Mon</span>
+              <span></span>
+              <span>Wed</span>
+              <span></span>
+              <span>Fri</span>
+              <span></span>
+              <span>Sun</span>
+            </div>
+            <div class="heatmap-main">
+              <div id="heatmapMonths" class="heatmap-months" aria-hidden="true"></div>
+              <div id="heatmapGrid" class="heatmap-grid" role="grid" aria-label="12-week exam consistency heatmap">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="heatmap-legend">
+          <span>Less</span>
+          <span class="hm-cell hm-lvl-0" aria-hidden="true"></span>
+          <span class="hm-cell hm-lvl-1" aria-hidden="true"></span>
+          <span class="hm-cell hm-lvl-2" aria-hidden="true"></span>
+          <span class="hm-cell hm-lvl-3" aria-hidden="true"></span>
+          <span class="hm-cell hm-lvl-4" aria-hidden="true"></span>
+          <span>More</span>
+        </div>
+      </div>
+
       <!-- Charts -->
       <div class="charts-grid">
         <div class="card chart-card wide">
-          <div class="chart-head">
-            <h2 class="chart-title">Score Trend Over Time</h2>
-            <span class="badge badge-primary" id="trendBadge">Chronological</span>
+          <div class="chart-head chart-head-wrap">
+            <div>
+              <h2 class="chart-title">Score Trend Over Time (%)</h2>
+              <span class="badge badge-primary" id="trendBadge" style="margin-top:4px;">Chronological</span>
+            </div>
+            <div class="cutoff-controls" id="cutoffControls" role="group" aria-label="Cutoff threshold line">
+              <span class="cutoff-label">Cutoff:</span>
+              <button type="button" class="cutoff-pill active" data-cutoff-preset="50">GS-I 50%</button>
+              <button type="button" class="cutoff-pill" data-cutoff-preset="33">CSAT 33%</button>
+              <button type="button" class="cutoff-pill" data-cutoff-preset="off">Off</button>
+              <label class="cutoff-custom-wrap" title="Custom cutoff percentage">
+                <input id="cutoffCustomInput" type="number" min="1" max="100" step="1" value="50"
+                  aria-label="Custom cutoff percentage" />
+                <span>%</span>
+              </label>
+            </div>
           </div>
           <div class="chart-box">
             <canvas id="scoreTrendChart"></canvas>
@@ -131,6 +203,33 @@
             <canvas id="topicTimeChart"></canvas>
           </div>
         </div>
+      </div>
+
+      <!-- Confidence & Guesswork Audit -->
+      <div class="card audit-card">
+        <div class="chart-head">
+          <div>
+            <h2 class="chart-title">Confidence &amp; Guesswork Audit</h2>
+            <p class="streak-sub">Measures whether 50-50 eliminations and guesses earn or bleed negative marks</p>
+          </div>
+          <span class="badge badge-neutral" id="confidenceTaggedBadge">0 tagged attempts</span>
+        </div>
+        <div class="table-wrap">
+          <table class="history-table audit-table">
+            <thead>
+              <tr>
+                <th>Confidence Level</th>
+                <th>Attempted</th>
+                <th>Correct</th>
+                <th>Incorrect</th>
+                <th>Accuracy</th>
+                <th>Net Marks Impact</th>
+              </tr>
+            </thead>
+            <tbody id="confidenceTableBody"></tbody>
+          </table>
+        </div>
+        <div id="confidenceInsight" class="audit-insight"></div>
       </div>
 
       <!-- Clickable Exam History Log Table -->

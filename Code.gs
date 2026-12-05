@@ -4,14 +4,14 @@
  * Setup:
  * 1. Create a blank Google Sheet.
  * 2. Open Extensions -> Apps Script, delete any default code, and paste this file.
- * 3. Click Deploy -> New deployment -> Web app:
- *      - Execute as: Me
- *      - Who has access: Anyone
- * 4. Authorize and copy the Web App URL into config.js -> APPS_SCRIPT_URL.
+ * 3. First time: Deploy -> New deployment -> Web app (Execute as: Me, Who has access: Anyone).
+ * 4. Updates: Deploy -> Manage deployments -> Edit (pencil) -> Version: New version -> Deploy.
  */
 
 const EXAMS_SHEET_NAME = "Exams";
 const QUESTIONS_SHEET_NAME = "Questions";
+
+const VALID_CONFIDENCE = ["sure", "50-50", "guess"];
 
 const EXAMS_HEADERS = [
   "attemptId",
@@ -37,7 +37,8 @@ const QUESTIONS_HEADERS = [
   "isCorrect",
   "status",
   "markedForReview",
-  "timeSpentSeconds"
+  "timeSpentSeconds",
+  "confidence"
 ];
 
 function getOrCreateSheet(ss, name, headers) {
@@ -48,8 +49,33 @@ function getOrCreateSheet(ss, name, headers) {
   if (sheet.getLastRow() === 0) {
     sheet.appendRow(headers);
     sheet.setFrozenRows(1);
+  } else {
+    const lastCol = Math.max(sheet.getLastColumn(), 1);
+    const existingHeaders = sheet
+      .getRange(1, 1, 1, lastCol)
+      .getValues()[0]
+      .map((h) => String(h).trim());
+
+    let nextCol = existingHeaders.length;
+    while (nextCol > 0 && existingHeaders[nextCol - 1] === "") {
+      nextCol--;
+    }
+
+    headers.forEach((h) => {
+      if (existingHeaders.indexOf(h) === -1) {
+        nextCol++;
+        sheet.getRange(1, nextCol).setValue(h);
+        existingHeaders.push(h);
+      }
+    });
   }
   return sheet;
+}
+
+function normalizeConfidence(value) {
+  if (typeof value !== "string") return "";
+  const cleaned = value.trim().toLowerCase();
+  return VALID_CONFIDENCE.indexOf(cleaned) !== -1 ? cleaned : "";
 }
 
 function sheetToObjects(sheet) {
@@ -63,7 +89,9 @@ function sheetToObjects(sheet) {
     if (row.every((cell) => cell === "" || cell === null)) continue;
     const obj = {};
     for (let c = 0; c < headers.length; c++) {
-      obj[headers[c]] = row[c];
+      if (headers[c]) {
+        obj[headers[c]] = row[c];
+      }
     }
     rows.push(obj);
   }
@@ -117,7 +145,8 @@ function doPost(e) {
         Boolean(q.isCorrect),
         q.status || "",
         Boolean(q.markedForReview),
-        Number(q.timeSpentSeconds) || 0
+        Number(q.timeSpentSeconds) || 0,
+        normalizeConfidence(q.confidence)
       ]);
 
       questionsSheet
@@ -152,4 +181,3 @@ function doGet() {
     return jsonResponse({ status: "error", message: String(err) });
   }
 }
-

@@ -1,14 +1,22 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#2563eb" />
   <title>PrepPulse — UPSC &amp; Govt Exam Mock Engine</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap"
+    rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
+
 <body>
   <header class="topbar">
     <div class="topbar-inner">
@@ -21,11 +29,19 @@
       </a>
       <nav class="topbar-actions" aria-label="Primary navigation">
         <a href="index.html" class="nav-pill active">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M9 11l3 3L22 4" />
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+          </svg>
           <span>Mock Test</span>
         </a>
         <a href="dashboard.html" class="nav-pill">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M3 3v18h18" />
+            <path d="M18 17V9" />
+            <path d="M13 17V5" />
+            <path d="M8 17v-3" />
+          </svg>
           <span class="hide-xs">Analytics</span>
         </a>
         <button id="themeToggle" class="icon-btn" type="button" aria-label="Toggle dark mode"></button>
@@ -34,6 +50,19 @@
   </header>
 
   <main class="container">
+    <!-- Subtle PWA Home-Screen Install Banner (hidden unless installable / iOS Safari) -->
+    <div id="pwaInstallBanner" class="pwa-install-banner hidden" role="region" aria-label="Install PrepPulse">
+      <div class="pwa-install-copy">
+        <span class="badge badge-primary">App Mode</span>
+        <span id="pwaInstallText">Install PrepPulse on your home screen for full-screen, distraction-free tests.</span>
+      </div>
+      <div class="pwa-install-actions">
+        <button id="pwaInstallActionBtn" class="btn btn-primary btn-sm hidden" type="button">Install App</button>
+        <button id="pwaInstallDismissBtn" class="btn btn-ghost btn-sm" type="button"
+          aria-label="Dismiss install banner">&times;</button>
+      </div>
+    </div>
+
     <!-- Loading / Error State -->
     <section id="loadingView" class="lobby-wrap">
       <div class="card hero-card">
@@ -49,7 +78,8 @@
         <div class="hero-eyebrow">Daily Practice Engine</div>
         <h1 class="hero-title" id="lobbyExamTitle">UPSC Prelims GS Paper 1</h1>
         <p class="hero-desc">
-          Switch between exams or practice a single topic. Every attempt automatically tracks per-question time and logs your progress to your analytics dashboard.
+          Switch between exams or practice a single topic. Every attempt automatically tracks per-question time,
+          confidence, and logs your progress to your analytics dashboard.
         </p>
 
         <span class="section-label">1. Choose Exam / Goal</span>
@@ -66,14 +96,18 @@
             <div class="count-control-row">
               <div>
                 <div style="font-weight:700;font-size:0.9rem;">Questions to Practice</div>
-                <div style="font-size:0.78rem;color:var(--text-muted);" id="fullAvailHint">Randomized from 10 available questions</div>
+                <div style="font-size:0.78rem;color:var(--text-muted);" id="fullAvailHint">Randomized from 10 available
+                  questions</div>
               </div>
               <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
                 <div id="fullPresetPills" class="preset-pills"></div>
                 <div class="stepper">
-                  <button id="fullMinusBtn" class="stepper-btn" type="button" aria-label="Decrease question count">&minus;</button>
-                  <input id="fullCountInput" class="stepper-input" type="number" min="1" value="10" aria-label="Number of questions" />
-                  <button id="fullPlusBtn" class="stepper-btn" type="button" aria-label="Increase question count">+</button>
+                  <button id="fullMinusBtn" class="stepper-btn" type="button"
+                    aria-label="Decrease question count">&minus;</button>
+                  <input id="fullCountInput" class="stepper-input" type="number" min="1" value="10"
+                    aria-label="Number of questions" />
+                  <button id="fullPlusBtn" class="stepper-btn" type="button"
+                    aria-label="Increase question count">+</button>
                 </div>
               </div>
             </div>
@@ -81,10 +115,13 @@
 
           <div id="topicSelectorWrap" class="hidden">
             <div class="topic-alloc-head">
-              <span style="font-size:0.82rem;color:var(--text-secondary);">Choose how many randomized questions to practice from each topic:</span>
+              <span style="font-size:0.82rem;color:var(--text-secondary);">Choose how many randomized questions to
+                practice from each topic:</span>
               <div style="display:flex;gap:8px;">
-                <button id="selectAllTopicsBtn" class="btn btn-ghost" style="min-height:30px;padding:4px 10px;font-size:0.8rem;" type="button">Max All</button>
-                <button id="clearAllTopicsBtn" class="btn btn-ghost" style="min-height:30px;padding:4px 10px;font-size:0.8rem;" type="button">Reset 0</button>
+                <button id="selectAllTopicsBtn" class="btn btn-ghost"
+                  style="min-height:30px;padding:4px 10px;font-size:0.8rem;" type="button">Max All</button>
+                <button id="clearAllTopicsBtn" class="btn btn-ghost"
+                  style="min-height:30px;padding:4px 10px;font-size:0.8rem;" type="button">Reset 0</button>
               </div>
             </div>
             <div class="topic-alloc-grid" id="topicAllocGrid"></div>
@@ -110,7 +147,10 @@
           <span class="badge badge-neutral" id="lobbyTopicsSummary">Polity &bull; History</span>
           <button id="startExamBtn" class="btn btn-primary" type="button">
             Start Mock Test
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <path d="M5 12h14" />
+              <path d="m12 5 7 7-7 7" />
+            </svg>
           </button>
         </div>
       </div>
@@ -128,7 +168,10 @@
             Palette
           </button>
           <div id="timerDisplay" class="timer-pill" aria-live="polite">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 6v6l4 2" />
+            </svg>
             <span id="timerText">15:00</span>
           </div>
         </div>
@@ -145,16 +188,32 @@
               <span class="question-num" id="qNumberLabel">#1</span>
               <span class="badge badge-primary" id="qTopicBadge">Polity</span>
               <span class="badge badge-neutral" id="qSubTopicBadge">SubTopic</span>
-              <span class="dev-id-badge" id="qDevIdBadge" title="Developer Question ID for easy edits">ID: UPSC-POL-001</span>
+              <span class="dev-id-badge" id="qDevIdBadge" title="Developer Question ID for easy edits">ID:
+                UPSC-POL-001</span>
             </div>
-            <button id="markReviewBtn" class="btn btn-review" type="button">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
-              <span id="markReviewLabel">Mark for Review</span>
-            </button>
+            <div class="question-header-controls">
+              <div class="confidence-group" id="confidenceGroup" role="group" aria-label="Confidence tag">
+                <span class="confidence-label">Confidence:</span>
+                <button type="button" class="conf-pill conf-sure" data-confidence="sure"
+                  aria-pressed="false">Sure</button>
+                <button type="button" class="conf-pill conf-fifty" data-confidence="50-50"
+                  aria-pressed="false">50-50</button>
+                <button type="button" class="conf-pill conf-guess" data-confidence="guess"
+                  aria-pressed="false">Guess</button>
+              </div>
+              <button id="markReviewBtn" class="btn btn-review" type="button">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
+                </svg>
+                <span id="markReviewLabel">Mark for Review</span>
+              </button>
+            </div>
           </div>
 
           <p id="qText" class="question-text"></p>
           <div id="optionsList" class="options-list" role="radiogroup" aria-label="Answer options"></div>
+          <div class="option-hint-note">Tip: Tap <strong>&times;</strong> (or right-click on desktop) to strike through
+            ruled-out options.</div>
 
           <div class="question-actions">
             <div class="action-group">
@@ -248,7 +307,8 @@
   </main>
 
   <!-- Submit Confirmation Modal -->
-  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true"
+    aria-labelledby="confirmModalTitle">
     <div class="modal-card compact">
       <div class="modal-head">
         <h2 id="confirmModalTitle" class="modal-title">Submit Mock Test?</h2>
@@ -265,5 +325,5 @@
   <script src="theme.js"></script>
   <script src="quiz.js"></script>
 </body>
-</html>
 
+</html>
