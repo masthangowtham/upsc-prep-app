@@ -49,7 +49,7 @@
     },
     "breakMedia": [
         {
-            "src": "media/meme-1.jpg",
+            "src": "media/meme-1.png",
             "caption": "Add your favorite photos or memes inside the media/ folder and list them in personal.json!"
         }
     ],
