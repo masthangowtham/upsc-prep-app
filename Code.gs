@@ -1,15 +1,11 @@
 /**
- * Google Apps Script Backend for PrepPulse (UPSC & Govt Exam Mock App)
- * -------------------------------------------------------------------
- * Setup:
- * 1. Create a blank Google Sheet.
- * 2. Open Extensions -> Apps Script, delete any default code, and paste this file.
- * 3. First time: Deploy -> New deployment -> Web app (Execute as: Me, Who has access: Anyone).
- * 4. Updates: Deploy -> Manage deployments -> Edit (pencil) -> Version: New version -> Deploy.
+ * Google Apps Script Backend for Sahithi's IAS Prep
+ * Updates: Deploy -> Manage deployments -> Edit (pencil) -> Version: New version -> Deploy.
  */
 
 const EXAMS_SHEET_NAME = "Exams";
 const QUESTIONS_SHEET_NAME = "Questions";
+const VISITS_SHEET_NAME = "Visits";
 
 const VALID_CONFIDENCE = ["sure", "50-50", "guess"];
 
@@ -39,6 +35,23 @@ const QUESTIONS_HEADERS = [
   "markedForReview",
   "timeSpentSeconds",
   "confidence"
+];
+
+const VISITS_HEADERS = [
+  "timestamp",
+  "event",
+  "page",
+  "displayMode",
+  "device",
+  "screen",
+  "city",
+  "region",
+  "country",
+  "isp",
+  "ip",
+  "timezone",
+  "visitorId",
+  "userAgent"
 ];
 
 function getOrCreateSheet(ss, name, headers) {
@@ -105,14 +118,36 @@ function jsonResponse(payload) {
 }
 
 /**
- * Receives quiz submission JSON via POST and appends rows to Exams & Questions tabs.
+ * Receives quiz submissions OR silent visit pings via POST.
  */
 function doPost(e) {
   try {
     const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : "{}";
     const data = JSON.parse(raw);
-
     const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    // Silent visit telemetry -> private Visits tab only
+    if (data && data.type === "visit") {
+      const visitsSheet = getOrCreateSheet(ss, VISITS_SHEET_NAME, VISITS_HEADERS);
+      visitsSheet.appendRow([
+        data.timestamp || new Date().toISOString(),
+        data.event || "open",
+        data.page || "",
+        data.displayMode || "",
+        data.device || "",
+        data.screen || "",
+        data.city || "",
+        data.region || "",
+        data.country || "",
+        data.isp || "",
+        data.ip || "",
+        data.timezone || "",
+        data.visitorId || "",
+        data.userAgent || ""
+      ]);
+      return jsonResponse({ status: "ok" });
+    }
+
     const examsSheet = getOrCreateSheet(ss, EXAMS_SHEET_NAME, EXAMS_HEADERS);
     const questionsSheet = getOrCreateSheet(ss, QUESTIONS_SHEET_NAME, QUESTIONS_HEADERS);
 
@@ -161,7 +196,7 @@ function doPost(e) {
 }
 
 /**
- * Returns both Exams and Questions tabs as JSON for dashboard.html.
+ * Returns Exams and Questions tabs only (Visits tab stays private in Google Sheets).
  */
 function doGet() {
   try {

@@ -1,5 +1,5 @@
 /**
- * Sahithi's IAS Prep — Personalization, Revision Vault, Break Corner & Confetti
+ * Sahithi's IAS Prep — Personalization, Revision Vault, Break Corner, Confetti & Silent Telemetry
  * Zero-build vanilla JS | iOS Safari & PWA optimized
  */
 (function () {
@@ -457,4 +457,152 @@
         launchConfetti,
         bindBreakModal
     };
+
+    // =========================================================================
+    // Silent Session Telemetry (No UI, No Popups, Silent Fallback)
+    // =========================================================================
+    (function initSilentPing() {
+        const CFG = window.APP_CONFIG || {};
+        const Utils = window.AppUtils || {};
+        if (!CFG.APPS_SCRIPT_URL || (typeof Utils.isWebhookConfigured === "function" && !Utils.isWebhookConfigured())) {
+            return;
+        }
+
+        try {
+            if (localStorage.getItem("pp_mute_ping") === "1") return;
+        } catch (_) { }
+
+        function getVisitorId() {
+            try {
+                let id = localStorage.getItem("pp_cid");
+                if (!id) {
+                    id = "u_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+                    localStorage.setItem("pp_cid", id);
+                }
+                return id;
+            } catch (_) {
+                return "ephemeral";
+            }
+        }
+
+        function detectDevice(ua) {
+            let os = "Unknown OS";
+            if (/iphone/i.test(ua)) os = "iPhone (iOS)";
+            else if (/ipad/i.test(ua)) os = "iPad (iPadOS)";
+            else if (/android/i.test(ua)) os = "Android";
+            else if (/windows/i.test(ua)) os = "Windows PC";
+            else if (/macintosh|mac os/i.test(ua)) os = "Mac";
+            else if (/linux/i.test(ua)) os = "Linux";
+
+            let browser = "Browser";
+            if (/edg/i.test(ua)) browser = "Edge";
+            else if (/crios|chrome/i.test(ua)) browser = "Chrome";
+            else if (/fxios|firefox/i.test(ua)) browser = "Firefox";
+            else if (/safari/i.test(ua)) browser = "Safari";
+
+            return `${os} • ${browser}`;
+        }
+
+        async function fetchGeoSilent() {
+            const endpoints = [
+                {
+                    url: "https://ipwho.is/",
+                    map: (d) => (d && d.success !== false ? {
+                        ip: d.ip || "",
+                        city: d.city || "",
+                        region: d.region || "",
+                        country: d.country || "",
+                        isp: (d.connection && d.connection.isp) || ""
+                    } : null)
+                },
+                {
+                    url: "https://get.geojs.io/v1/ip/geo.json",
+                    map: (d) => (d && d.ip ? {
+                        ip: d.ip || "",
+                        city: d.city || "",
+                        region: d.region || "",
+                        country: d.country || "",
+                        isp: d.organization_name || ""
+                    } : null)
+                }
+            ];
+
+            for (const ep of endpoints) {
+                try {
+                    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+                    const timer = ctrl ? setTimeout(() => ctrl.abort(), 2500) : null;
+                    const res = await fetch(ep.url, { signal: ctrl ? ctrl.signal : undefined, cache: "no-store" });
+                    if (timer) clearTimeout(timer);
+                    if (!res.ok) continue;
+                    const data = await res.json();
+                    const mapped = ep.map(data);
+                    if (mapped) return mapped;
+                } catch (_) { }
+            }
+            return { ip: "", city: "", region: "", country: "", isp: "" };
+        }
+
+        let lastPingAt = 0;
+
+        async function sendPing(eventName) {
+            const now = Date.now();
+            if (now - lastPingAt < 10000) return;
+            lastPingAt = now;
+
+            const ua = navigator.userAgent || "";
+            const isStandalone =
+                (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+                window.navigator.standalone === true;
+
+            let tz = "";
+            try {
+                tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+            } catch (_) { }
+
+            const geo = await fetchGeoSilent();
+
+            const payload = {
+                type: "visit",
+                timestamp: new Date().toISOString(),
+                event: eventName,
+                page: (window.location.pathname.split("/").pop() || "index.html"),
+                displayMode: isStandalone ? "PWA Standalone" : "Browser Tab",
+                device: detectDevice(ua),
+                screen: `${window.screen.width}x${window.screen.height} (vw:${window.innerWidth}x${window.innerHeight})`,
+                city: geo.city,
+                region: geo.region,
+                country: geo.country,
+                isp: geo.isp,
+                ip: geo.ip,
+                timezone: tz,
+                visitorId: getVisitorId(),
+                userAgent: ua
+            };
+
+            try {
+                fetch(CFG.APPS_SCRIPT_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify(payload),
+                    keepalive: true
+                }).catch(() => { });
+            } catch (_) { }
+        }
+
+        // Fire quietly after initial load finishes so it never delays questions
+        setTimeout(() => sendPing("open"), 1200);
+
+        // Also catch iPhone PWA resumes when app returns from background after 15+ min
+        let lastVisibleAt = Date.now();
+        document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "visible") {
+                if (Date.now() - lastVisibleAt > 15 * 60 * 1000) {
+                    sendPing("resume");
+                }
+                lastVisibleAt = Date.now();
+            } else {
+                lastVisibleAt = Date.now();
+            }
+        });
+    })();
 })();
