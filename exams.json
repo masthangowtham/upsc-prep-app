@@ -5,7 +5,7 @@
       "category": "UPSC Prelims",
       "title": "UPSC Prelims GS-I: Polity & History PYQs",
       "description": "10 curated UPSC Prelims Previous Year Questions across Indian Polity and History.",
-      "file": "exam.json",
+      "file": "exam-upsc-pyq-pack-01.json",
       "markingLabel": "+2 / -0.66"
     },
     {
@@ -18,4 +18,3 @@
     }
   ]
 }
-

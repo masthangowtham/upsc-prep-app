@@ -1,0 +1,712 @@
+{
+    "examId": "upsc-gs1-pyq-pack-01",
+    "category": "UPSC Prelims",
+    "title": "UPSC Prelims GS-I: 50 Verified PYQs (2024-2026 & Classics)",
+    "timeLimitMinutes": 60,
+    "secondsPerQuestion": 72,
+    "paceLabel": "72s / Q (UPSC GS-I pace)",
+    "positiveMarks": 2,
+    "negativeMarks": 0.66,
+    "questions": [
+        {
+            "id": "UPSC-POL-101",
+            "topic": "Polity",
+            "subTopic": "Union Ministries & Agencies (PYQ 2026)",
+            "text": "With reference to organisations under the Government of India, consider the following pairs (Organisation — Controlling Union Ministry): 1. Central Economic Intelligence Bureau (CEIB) — Ministry of Home Affairs. 2. Serious Fraud Investigation Office (SFIO) — Ministry of Finance. 3. Central Bureau of Investigation (CBI) — Ministry of Personnel, Public Grievances and Pensions. How many of the above pairs are correctly matched?",
+            "options": [
+                "Only one",
+                "Only two",
+                "All three",
+                "None"
+            ],
+            "correctAnswerIndex": 0,
+            "explanation": "Only pair 3 is correct. CBI functions under DoPT in the Ministry of Personnel, Public Grievances and Pensions. CEIB operates under the Department of Revenue (Ministry of Finance), and SFIO functions under the Ministry of Corporate Affairs."
+        },
+        {
+            "id": "UPSC-POL-102",
+            "topic": "Polity",
+            "subTopic": "Scheduled Tribes & Panchayats (PYQ 2026)",
+            "text": "Consider the following statements about provisions pertaining to Scheduled Castes and Scheduled Tribes in India: 1. Administration of Tribal Areas in Assam, Meghalaya, Tripura and Mizoram is provided in the Fifth Schedule. 2. Some tribes of India are entitled to exemption from paying Income Tax on certain incomes. 3. The Constitution provides for reservation of seats in Panchayats for women belonging to SCs and STs. Which of the above statements are correct?",
+            "options": [
+                "1 and 2 only",
+                "2 and 3 only",
+                "1 and 3 only",
+                "1, 2 and 3"
+            ],
+            "correctAnswerIndex": 1,
+            "explanation": "Statement 1 is incorrect because Tribal Areas of Assam, Meghalaya, Tripura, and Mizoram are governed under the Sixth Schedule (Fifth Schedule covers other states). Statement 2 is correct under Section 10(26) of the Income Tax Act, 1961. Statement 3 is correct under Article 243D(2)."
+        },
+        {
+            "id": "UPSC-POL-103",
+            "topic": "Polity",
+            "subTopic": "Constitutional Parts (PYQ 2025)",
+            "text": "Consider the following pairs (Constitutional Provision — Part): 1. Separation of Judiciary from the Executive in public services of the State — Directive Principles of State Policy. 2. Valuing and preserving the rich heritage of our composite culture — Fundamental Duties. 3. Prohibition of employment of children below 14 years in factories — Fundamental Rights. How many of the above pairs are correctly matched?",
+            "options": [
+                "Only one",
+                "Only two",
+                "All three",
+                "None"
+            ],
+            "correctAnswerIndex": 2,
+            "explanation": "All three pairs are correctly matched: Article 50 (DPSP) directs separation of judiciary from executive; Article 51A(f) (Fundamental Duties) calls for preserving composite culture; Article 24 (Fundamental Rights) prohibits child labour below 14 years in factories, mines, or hazardous jobs."
+        },
+        {
+            "id": "UPSC-POL-104",
+            "topic": "Polity",
+            "subTopic": "Constitutional vs Statutory Bodies (PYQ 2025)",
+            "text": "With reference to India, consider the following bodies: 1. Inter-State Council. 2. National Security Council. 3. Zonal Councils. How many of the above were established as per the provisions of the Constitution of India?",
+            "options": [
+                "Only one",
+                "Only two",
+                "All three",
+                "None"
+            ],
+            "correctAnswerIndex": 0,
+            "explanation": "Only the Inter-State Council is a constitutional body (established under Article 263). Zonal Councils are statutory bodies created by the States Reorganisation Act, 1956, and the National Security Council (1998) is an executive body."
+        },
+        {
+            "id": "UPSC-POL-105",
+            "topic": "Polity",
+            "subTopic": "President's Pardoning Power (PYQ 2025)",
+            "text": "Consider the following statements regarding the pardoning power of the President of India: 1. The exercise of this power by the President can be subjected to limited judicial review. 2. The President can exercise this power without the advice of the Council of Ministers. Which of the statements given above is/are correct?",
+            "options": [
+                "1 only",
+                "2 only",
+                "Both 1 and 2",
+                "Neither 1 nor 2"
+            ],
+            "correctAnswerIndex": 0,
+            "explanation": "Statement 1 is correct: in Epuru Sudhakar v. Govt. of Andhra Pradesh (2006), the Supreme Court held that clemency under Article 72 is subject to limited judicial review if exercised arbitrarily or with mala fide intent. Statement 2 is incorrect because the President acts on the aid and advice of the Union Council of Ministers (Maru Ram case)."
+        },
+        {
+            "id": "UPSC-POL-106",
+            "topic": "Polity",
+            "subTopic": "Panchayati Raj (PYQ 2025)",
+            "text": "Consider the following statements regarding Panchayats under Part IX of the Constitution: 1. Panchayats at the intermediate level exist in all States. 2. To be eligible to be a Member of a Panchayat at the intermediate level, a person must have attained the age of 30 years. Which of the statements given above is/are correct?",
+            "options": [
+                "1 only",
+                "2 only",
+                "Both 1 and 2",
+                "Neither 1 nor 2"
+            ],
+            "correctAnswerIndex": 3,
+            "explanation": "Both statements are incorrect. Under Article 243B(2), States with a population not exceeding 20 lakhs need not constitute intermediate-level Panchayats. Under Article 243F, the minimum age to contest Panchayat elections is 21 years, not 30."
+        },
+        {
+            "id": "UPSC-POL-107",
+            "topic": "Polity",
+            "subTopic": "Governor's Immunities (PYQ 2025)",
+            "text": "With reference to Indian polity, consider the following statements: 1. The Governor of a State is not answerable to any court for the exercise and performance of the powers and duties of office. 2. No criminal proceedings shall be instituted or continued against the Governor during his/her term of office. Which of the statements given above is/are correct?",
+            "options": [
+                "1 only",
+                "2 only",
+                "Both 1 and 2",
+                "Neither 1 nor 2"
+            ],
+            "correctAnswerIndex": 2,
+            "explanation": "Both statements are explicitly guaranteed under Article 361(1) and Article 361(2) of the Constitution of India for the President and State Governors during their term of office."
+        },
+        {
+            "id": "UPSC-POL-108",
+            "topic": "Polity",
+            "subTopic": "Constitutional Writs",
+            "text": "Which of the following writs is issued by a higher court to a lower court or tribunal specifically to prevent it from exceeding its jurisdiction during ongoing proceedings?",
+            "options": [
+                "Mandamus",
+                "Prohibition",
+                "Quo Warranto",
+                "Habeas Corpus"
+            ],
+            "correctAnswerIndex": 1,
+            "explanation": "Prohibition ('to forbid') is issued by a higher court to a lower court or tribunal to stop it from exceeding its jurisdiction. Unlike Certiorari (which is both preventive and curative), Prohibition is strictly preventive."
+        },
+        {
+            "id": "UPSC-POL-109",
+            "topic": "Polity",
+            "subTopic": "Parliament & Money Bills",
+            "text": "With reference to a Money Bill under Article 110 of the Constitution of India, who has the final authority to certify it as a Money Bill, and for what maximum period can the Rajya Sabha detain it?",
+            "options": [
+                "President of India; 30 days",
+                "Union Finance Minister; 14 days",
+                "Speaker of the Lok Sabha; 14 days",
+                "Chairman of the Rajya Sabha; 21 days"
+            ],
+            "correctAnswerIndex": 2,
+            "explanation": "Under Article 110(3), the Speaker of the Lok Sabha certifies a Money Bill and the decision is final. Under Article 109, the Rajya Sabha cannot amend or reject it and must return it within 14 days."
+        },
+        {
+            "id": "UPSC-MH-101",
+            "topic": "Modern History",
+            "subTopic": "Civil Disobedience Movement (PYQ 2025)",
+            "text": "'Sedition has become my religion' was the famous statement made by Mahatma Gandhi at the time of:",
+            "options": [
+                "The Champaran Satyagraha",
+                "Publicly violating the Salt Law at Dandi",
+                "Attending the Second Round Table Conference in London",
+                "The launch of the Quit India Movement"
+            ],
+            "correctAnswerIndex": 1,
+            "explanation": "On 6 April 1930 at Dandi, after picking up salt in defiance of the British Salt Law, Mahatma Gandhi declared that British rule was a curse and 'sedition has become my religion'."
+        },
+        {
+            "id": "UPSC-MH-102",
+            "topic": "Modern History",
+            "subTopic": "Non-Cooperation Era (PYQ 2025)",
+            "text": "Who among the following provided legal defence to the people arrested in the aftermath of the Chauri Chaura incident (1922)?",
+            "options": [
+                "C. R. Das",
+                "Madan Mohan Malaviya and Krishna Kant",
+                "Dr. Saifuddin Kitchlew and Khwaja Hasan Nizami",
+                "M. A. Jinnah"
+            ],
+            "correctAnswerIndex": 1,
+            "explanation": "Pandit Madan Mohan Malaviya returned to the bar along with Krishna Kant to defend the Chauri Chaura accused in the Allahabad High Court, securing the acquittal of over 150 peasants originally sentenced to death."
+        },
+        {
+            "id": "UPSC-MH-103",
+            "topic": "Modern History",
+            "subTopic": "Social Reform Movements (PYQ 2025)",
+            "text": "Who among the following was the founder of the 'Self-Respect Movement' in 1925?",
+            "options": [
+                "'Periyar' E. V. Ramaswamy Naicker",
+                "Dr. B. R. Ambedkar",
+                "Bhaskarrao Jadhav",
+                "Dinkarrao Javalkar"
+            ],
+            "correctAnswerIndex": 0,
+            "explanation": "E. V. Ramaswamy Naicker ('Periyar') launched the Self-Respect Movement in Tamil Nadu in 1925 to challenge caste hierarchy, promote rationalism, and secure dignity and equal rights for non-Brahmins and women."
+        },
+        {
+            "id": "UPSC-MH-104",
+            "topic": "Modern History",
+            "subTopic": "Constitutional Reforms",
+            "text": "The Montagu-Chelmsford Proposals (1919) were primarily related to:",
+            "options": [
+                "Social reforms",
+                "Educational reforms",
+                "Reforms in police administration",
+                "Constitutional reforms"
+            ],
+            "correctAnswerIndex": 3,
+            "explanation": "The Montagu-Chelmsford Report formed the basis of the Government of India Act, 1919, introducing constitutional reforms including provincial dyarchy and a bicameral central legislature."
+        },
+        {
+            "id": "UPSC-MH-105",
+            "topic": "Modern History",
+            "subTopic": "British Legislation",
+            "text": "Which of the following Acts introduced the system of 'Dyarchy' (division of provincial subjects into Transferred and Reserved lists) in the provinces of British India?",
+            "options": [
+                "Indian Councils Act, 1909",
+                "Government of India Act, 1935",
+                "Government of India Act, 1919",
+                "Indian Independence Act, 1947"
+            ],
+            "correctAnswerIndex": 2,
+            "explanation": "The Government of India Act, 1919 introduced Dyarchy in the provinces. Later, the Government of India Act, 1935 abolished provincial dyarchy and granted provincial autonomy instead."
+        },
+        {
+            "id": "UPSC-MH-106",
+            "topic": "Modern History",
+            "subTopic": "Freedom Struggle Leaders",
+            "text": "Following differences with the Congress leadership after the Tripuri Session of 1939, who founded the 'All India Forward Bloc'?",
+            "options": [
+                "Subhas Chandra Bose",
+                "Jayaprakash Narayan",
+                "Acharya Narendra Dev",
+                "M. N. Roy"
+            ],
+            "correctAnswerIndex": 0,
+            "explanation": "Subhas Chandra Bose resigned as INC President in April 1939 after the Tripuri crisis and established the Forward Bloc in May 1939 to consolidate left-wing and radical nationalist elements."
+        },
+        {
+            "id": "UPSC-MH-107",
+            "topic": "Modern History",
+            "subTopic": "Colonial Governance",
+            "text": "The Ilbert Bill controversy (1883) during Lord Ripon's viceroyalty arose because the Bill sought to:",
+            "options": [
+                "Abolish the salt tax across British India",
+                "Remove the disqualification of Indian magistrates to try European British subjects",
+                "Restrict the freedom of vernacular newspapers",
+                "Lower the upper age limit for the Indian Civil Service examination"
+            ],
+            "correctAnswerIndex": 1,
+            "explanation": "Drafted by Sir Courtenay Ilbert under Lord Ripon, the Bill sought judicial equality by allowing senior Indian district magistrates and sessions judges to try European subjects—triggering intense opposition from Anglo-Indians."
+        },
+        {
+            "id": "UPSC-AMH-101",
+            "topic": "Ancient & Medieval History",
+            "subTopic": "Indus Valley Civilization (PYQ 2025)",
+            "text": "The famous female figurine known as the 'Dancing Girl', excavated from Mohenjo-daro, is made of:",
+            "options": [
+                "Carnelian",
+                "Terracotta clay",
+                "Bronze",
+                "Gold"
+            ],
+            "correctAnswerIndex": 2,
+            "explanation": "The 'Dancing Girl' from Mohenjo-daro (c. 2500 BCE) is a 10.5 cm bronze statue crafted using the lost-wax (cire perdue) casting technique, showcasing advanced Harappan metallurgy."
+        },
+        {
+            "id": "UPSC-AMH-102",
+            "topic": "Ancient & Medieval History",
+            "subTopic": "South Indian Dynasties (PYQ 2025)",
+            "text": "Who among the following rulers in ancient India assumed the titles 'Mattavilasa', 'Vichitrachitta', and 'Gunabhara'?",
+            "options": [
+                "Mahendravarman I",
+                "Pulakeshin II",
+                "Rajaraja Chola I",
+                "Harshavardhana"
+            ],
+            "correctAnswerIndex": 0,
+            "explanation": "Pallava king Mahendravarman I (r. 600-630 CE) authored the Sanskrit satire 'Mattavilasa Prahasana' and bore epithets including Mattavilasa, Vichitrachitta (curious-minded), and Gunabhara."
+        },
+        {
+            "id": "UPSC-AMH-103",
+            "topic": "Ancient & Medieval History",
+            "subTopic": "Foreign Travellers (PYQ 2025)",
+            "text": "Fa-hien (Faxian), the Chinese Buddhist pilgrim, travelled to India during the reign of which ruler?",
+            "options": [
+                "Samudragupta",
+                "Chandragupta II",
+                "Harshavardhana",
+                "Kanishka"
+            ],
+            "correctAnswerIndex": 1,
+            "explanation": "Fa-hien visited India between 399 and 414 CE during the reign of Gupta emperor Chandragupta II (Vikramaditya) to collect authentic Buddhist scriptures, recording prosperity and mild penal laws."
+        },
+        {
+            "id": "UPSC-AMH-104",
+            "topic": "Ancient & Medieval History",
+            "subTopic": "Agrarian Technology (PYQ 2025)",
+            "text": "In ancient and early medieval India, the term 'Araghatta' referred to:",
+            "options": [
+                "Bonded agricultural labour",
+                "Land grants made to military officers",
+                "A waterwheel used in the irrigation of land",
+                "Wasteland converted to cultivated land"
+            ],
+            "correctAnswerIndex": 2,
+            "explanation": "Araghatta (literally 'rim of pots') was a Persian-wheel-style mechanical water-lifting device with chained pots used for irrigating fields from deep wells."
+        },
+        {
+            "id": "UPSC-AMH-105",
+            "topic": "Ancient & Medieval History",
+            "subTopic": "Mauryan Administration (PYQ 2025)",
+            "text": "Ashokan inscriptions (such as Major Rock Edict III) indicate that 'Pradeshika', 'Rajuka', and 'Yukta' were important administrative officers at the:",
+            "options": [
+                "Village level",
+                "District level",
+                "Provincial capital level",
+                "Central imperial court"
+            ],
+            "correctAnswerIndex": 1,
+            "explanation": "In Mauryan administration, Pradeshikas (district heads), Rajukas (revenue and judicial officers), and Yuktas (subordinate revenue accountants) served at the district level and were ordered to tour every five years."
+        },
+        {
+            "id": "UPSC-AMH-106",
+            "topic": "Ancient & Medieval History",
+            "subTopic": "Archaeological Sites (PYQ 2024)",
+            "text": "With reference to Indian archaeological sites, which of the following pairs is correctly matched?",
+            "options": [
+                "Inamgaon (Maharashtra) — Chalcolithic settlement",
+                "Chandraketugarh (Odisha) — Harappan dockyard",
+                "Salihundam (Andhra Pradesh) — Rock-cut Jain caves",
+                "Burzahom (Gujarat) — Iron Age megalithic port"
+            ],
+            "correctAnswerIndex": 0,
+            "explanation": "Inamgaon in Maharashtra is a prominent Chalcolithic (Jorwe culture) site. Chandraketugarh is in West Bengal, Salihundam is a Buddhist stupa complex in Andhra Pradesh, and Burzahom is a Neolithic pit-dwelling site in Jammu & Kashmir."
+        },
+        {
+            "id": "UPSC-AMH-107",
+            "topic": "Ancient & Medieval History",
+            "subTopic": "Classical Sanskrit Literature",
+            "text": "The classical Sanskrit political drama 'Mudrarakshasa', which narrates Chandragupta Maurya's rise to power with Chanakya's strategy, was composed by:",
+            "options": [
+                "Kalidasa",
+                "Banabhatta",
+                "Vishakhadatta",
+                "Shudraka"
+            ],
+            "correctAnswerIndex": 2,
+            "explanation": "Vishakhadatta wrote Mudrarakshasa (literally 'The Signet Ring of Rakshasa'), detailing how Chanakya won over Rakshasa, the loyal minister of the defeated Nanda dynasty."
+        },
+        {
+            "id": "UPSC-ECO-101",
+            "topic": "Economy",
+            "subTopic": "Government Budgeting (PYQ 2025)",
+            "text": "A country's gross fiscal deficit stands at Rs. 50,000 crores and its interest liabilities on past borrowings are Rs. 1,500 crores. What is its gross primary deficit?",
+            "options": [
+                "Rs. 51,500 crores",
+                "Rs. 48,500 crores",
+                "Rs. 47,000 crores",
+                "Rs. 50,000 crores"
+            ],
+            "correctAnswerIndex": 1,
+            "explanation": "Gross Primary Deficit = Gross Fiscal Deficit - Interest Payments = Rs. 50,000 crores - Rs. 1,500 crores = Rs. 48,500 crores. It reflects borrowing needed excluding past debt servicing."
+        },
+        {
+            "id": "UPSC-ECO-102",
+            "topic": "Economy",
+            "subTopic": "Fiscal Indicators (PYQ 2025)",
+            "text": "Suppose a Government's revenue expenditure is Rs. 80,000 crores, revenue receipts are Rs. 60,000 crores, borrowings are Rs. 10,000 crores, and interest payments are Rs. 6,000 crores. What is the Revenue Deficit?",
+            "options": [
+                "Rs. 10,000 crores",
+                "Rs. 14,000 crores",
+                "Rs. 20,000 crores",
+                "Rs. 26,000 crores"
+            ],
+            "correctAnswerIndex": 2,
+            "explanation": "Revenue Deficit = Revenue Expenditure - Revenue Receipts = Rs. 80,000 crores - Rs. 60,000 crores = Rs. 20,000 crores. Borrowings are capital receipts and do not enter the Revenue Deficit formula."
+        },
+        {
+            "id": "UPSC-ECO-103",
+            "topic": "Economy",
+            "subTopic": "Capital vs Revenue Receipts (PYQ 2025)",
+            "text": "Which of the following are classified as Capital Receipts of the Government of India? 1. Market borrowings. 2. Disinvestment proceeds from selling PSU shares. 3. Interest received on loans advanced to State Governments. Select the correct answer:",
+            "options": [
+                "1 and 2 only",
+                "2 and 3 only",
+                "1 and 3 only",
+                "1, 2 and 3"
+            ],
+            "correctAnswerIndex": 0,
+            "explanation": "Capital receipts either create a liability (borrowings) or reduce government assets (disinvestment). Interest received on loans is recurring non-tax income, so it is a Revenue Receipt."
+        },
+        {
+            "id": "UPSC-ECO-104",
+            "topic": "Economy",
+            "subTopic": "Digital Rupee / CBDC (PYQ 2024)",
+            "text": "With reference to the Digital Rupee (CBDC) in India, consider the following statements: 1. It is a sovereign currency issued by the RBI in alignment with its monetary policy. 2. It appears as a liability on the RBI's balance sheet. 3. It is insured against inflation by its very design. 4. It is freely convertible against commercial bank money and cash. Which of the statements given above are correct?",
+            "options": [
+                "1 and 2 only",
+                "1, 2 and 3 only",
+                "1, 2 and 4 only",
+                "2, 3 and 4 only"
+            ],
+            "correctAnswerIndex": 2,
+            "explanation": "Statements 1, 2, and 4 are correct. Statement 3 is incorrect because CBDC is simply the digital form of fiat currency and offers no built-in protection against inflation."
+        },
+        {
+            "id": "UPSC-ECO-105",
+            "topic": "Economy",
+            "subTopic": "Demographics & Social Sector (PYQ 2024)",
+            "text": "The Total Fertility Rate (TFR) in an economy is defined as:",
+            "options": [
+                "The number of live births per 1,000 people in the population in a given year",
+                "The number of children born to a couple during the first five years of marriage",
+                "The birth rate minus the death rate per 1,000 population",
+                "The average number of live births a woman would have by the end of her child-bearing age"
+            ],
+            "correctAnswerIndex": 3,
+            "explanation": "Total Fertility Rate (TFR) measures the average number of children a woman would bear during her reproductive lifetime (15-49 years) assuming prevailing age-specific fertility rates. A TFR of 2.1 is replacement-level fertility."
+        },
+        {
+            "id": "UPSC-ECO-106",
+            "topic": "Economy",
+            "subTopic": "Financial Markets (PYQ 2024)",
+            "text": "Consider the following statements regarding Indian financial markets: 1. Foreign Portfolio Investors (FPIs/FIIs) are permitted to invest in and hold Indian Government Securities (G-Secs). 2. Recognised Stock Exchanges in India can offer separate trading platforms for debt securities. Which of the statements given above is/are correct?",
+            "options": [
+                "1 only",
+                "2 only",
+                "Both 1 and 2",
+                "Neither 1 nor 2"
+            ],
+            "correctAnswerIndex": 2,
+            "explanation": "Both statements are correct. FPIs can invest in G-Secs through channels like the Fully Accessible Route (FAR), and exchanges like NSE and BSE operate dedicated debt-trading segments."
+        },
+        {
+            "id": "UPSC-ECO-107",
+            "topic": "Economy",
+            "subTopic": "Monetary Policy Tools",
+            "text": "If the Reserve Bank of India (RBI) decides to adopt an expansionist monetary policy to boost economic growth, which of the following actions would it NOT take?",
+            "options": [
+                "Cut the Repo Rate",
+                "Increase the Statutory Liquidity Ratio (SLR) and Cash Reserve Ratio (CRR)",
+                "Purchase Government Securities through Open Market Operations (OMOs)",
+                "Reduce the Standing Deposit Facility (SDF) rate"
+            ],
+            "correctAnswerIndex": 1,
+            "explanation": "Raising CRR and SLR absorbs liquidity from commercial banks and restricts credit creation—a contractionary (tight) monetary measure, opposite to an expansionist policy."
+        },
+        {
+            "id": "UPSC-ECO-108",
+            "topic": "Economy",
+            "subTopic": "Macroeconomic Concepts",
+            "text": "In macroeconomics, the traditional 'Phillips Curve' depicts an inverse short-run relationship between:",
+            "options": [
+                "Inflation rate and Unemployment rate",
+                "Tax rates and Government tax revenue",
+                "Income inequality and Per capita GDP",
+                "Interest rates and Bond prices"
+            ],
+            "correctAnswerIndex": 0,
+            "explanation": "A. W. Phillips observed a short-run trade-off where lower unemployment is generally associated with higher wage/price inflation, and higher unemployment with lower inflation. (Tax rate vs revenue is the Laffer Curve; inequality vs GDP is the Kuznets Curve.)"
+        },
+        {
+            "id": "UPSC-GEO-101",
+            "topic": "Geography",
+            "subTopic": "Climatology & Heat Budget (PYQ 2024)",
+            "text": "Consider the following statements: Statement I: The atmosphere is heated more by incoming solar radiation than by terrestrial radiation. Statement II: Carbon dioxide and other greenhouse gases in the atmosphere are good absorbers of long-wave radiation. Which one of the following is correct?",
+            "options": [
+                "Both Statement I and Statement II are correct and Statement II explains Statement I",
+                "Both Statement I and Statement II are correct but Statement II does not explain Statement I",
+                "Statement I is correct but Statement II is incorrect",
+                "Statement I is incorrect but Statement II is correct"
+            ],
+            "correctAnswerIndex": 3,
+            "explanation": "Incoming solar radiation is short-wave and largely passes through the atmosphere to heat Earth's surface. Earth then emits long-wave terrestrial radiation, which greenhouse gases absorb—heating the atmosphere primarily from below. Thus Statement I is false and Statement II is true."
+        },
+        {
+            "id": "UPSC-GEO-102",
+            "topic": "Geography",
+            "subTopic": "Atmospheric Circulation (PYQ 2024)",
+            "text": "With reference to the 'Coriolis force', which of the following statements is/are correct? 1. It increases with an increase in wind velocity. 2. It is maximum at the poles and absent at the equator. Select the correct answer:",
+            "options": [
+                "1 only",
+                "2 only",
+                "Both 1 and 2",
+                "Neither 1 nor 2"
+            ],
+            "correctAnswerIndex": 2,
+            "explanation": "Both statements are correct. Coriolis force is directly proportional to wind speed and the sine of latitude (sin 0 = 0 at the equator; sin 90 = 1 at the poles), which is why tropical cyclones do not form right on the equator."
+        },
+        {
+            "id": "UPSC-GEO-103",
+            "topic": "Geography",
+            "subTopic": "Indian Drainage System (PYQ 2024)",
+            "text": "With reference to the Himalayan rivers joining the Ganga downstream of Prayagraj from West to East, which one of the following sequences is correct?",
+            "options": [
+                "Ghaghara — Gomati — Gandak — Kosi",
+                "Gomati — Ghaghara — Gandak — Kosi",
+                "Ghaghara — Gomati — Kosi — Gandak",
+                "Gomati — Gandak — Ghaghara — Kosi"
+            ],
+            "correctAnswerIndex": 1,
+            "explanation": "Moving West to East downstream of Prayagraj, the major left-bank tributaries join the Ganga in the order: Gomati (near Ghazipur), Ghaghara (near Chhapra), Gandak (near Hajipur/Patna), and Kosi (near Kursela in Bihar)."
+        },
+        {
+            "id": "UPSC-GEO-104",
+            "topic": "Geography",
+            "subTopic": "Earth's Motion & Solstices (PYQ 2024)",
+            "text": "On June 21 every year (Summer Solstice in the Northern Hemisphere), which of the following latitudes experiences 24 hours of continuous daylight (the Midnight Sun)?",
+            "options": [
+                "Equator (0 degrees)",
+                "Tropic of Cancer (23.5 degrees N)",
+                "Tropic of Capricorn (23.5 degrees S)",
+                "Arctic Circle (66.5 degrees N)"
+            ],
+            "correctAnswerIndex": 3,
+            "explanation": "On June 21, the Northern Hemisphere is tilted maximally toward the Sun. Daylight increases poleward from the Equator, reaching a full 24 hours of continuous daylight at and north of the Arctic Circle (66.5 degrees N)."
+        },
+        {
+            "id": "UPSC-GEO-105",
+            "topic": "Geography",
+            "subTopic": "World Physical Geography (PYQ 2024)",
+            "text": "Which of the following regions holds the world's largest tropical peatland complex, storing roughly three years' worth of global carbon emissions from fossil fuels?",
+            "options": [
+                "Amazon Basin",
+                "Congo Basin",
+                "Kikori Basin",
+                "Rio de la Plata Basin"
+            ],
+            "correctAnswerIndex": 1,
+            "explanation": "The Cuvette Centrale peatlands in the central Congo Basin (Democratic Republic of the Congo and Republic of the Congo) form the world's largest tropical peatland complex, storing about 30 billion tonnes of carbon."
+        },
+        {
+            "id": "UPSC-GEO-106",
+            "topic": "Geography",
+            "subTopic": "International Corridors (PYQ 2025)",
+            "text": "The International North-South Transport Corridor (INSTC) is a multi-modal trade network connecting:",
+            "options": [
+                "India to Central Asia, Russia, and Europe via Iran",
+                "India to Southeast Asia via Myanmar and Thailand",
+                "India to Europe via the Red Sea and Suez Canal",
+                "India to East Africa via Chabahar and Djibouti"
+            ],
+            "correctAnswerIndex": 0,
+            "explanation": "INSTC is a 7,200 km ship, rail, and road network linking Mumbai in India with Iran (Bandar Abbas/Chabahar), the Caspian Sea, Central Asia, Russia (Moscow/St. Petersburg), and Northern Europe."
+        },
+        {
+            "id": "UPSC-GEO-107",
+            "topic": "Geography",
+            "subTopic": "Peninsular Rivers",
+            "text": "Which of the following rivers flows westward through a rift valley situated between the Vindhya and Satpura mountain ranges before emptying into the Arabian Sea?",
+            "options": [
+                "Narmada",
+                "Mahanadi",
+                "Godavari",
+                "Krishna"
+            ],
+            "correctAnswerIndex": 0,
+            "explanation": "The Narmada originates at Amarkantak and flows westward through a structural rift valley bounded by the Vindhya range to the north and the Satpura range to the south, forming an estuary in the Gulf of Khambhat."
+        },
+        {
+            "id": "UPSC-ENV-101",
+            "topic": "Environment",
+            "subTopic": "International Environmental Laws (PYQ 2025)",
+            "text": "Which organisation enacted the legally binding 'Nature Restoration Law (NRL)' to restore degraded ecosystems and reverse biodiversity loss across member states?",
+            "options": [
+                "The European Union",
+                "The World Bank",
+                "The Organisation for Economic Co-operation and Development (OECD)",
+                "The Food and Agriculture Organization (FAO)"
+            ],
+            "correctAnswerIndex": 0,
+            "explanation": "Adopted by the European Union in June 2024, the Nature Restoration Law is the first continent-wide binding law setting targets to restore at least 20% of the EU's land and sea areas by 2030, including drained peatlands and 25,000 km of free-flowing rivers."
+        },
+        {
+            "id": "UPSC-ENV-102",
+            "topic": "Environment",
+            "subTopic": "Climate Finance (PYQ 2025)",
+            "text": "Which multilateral institution launched the 'Nature Solutions Finance Hub for Asia and the Pacific' at COP28 to mobilize capital for nature-based climate solutions?",
+            "options": [
+                "United Nations Environment Programme (UNEP)",
+                "Asian Development Bank (ADB)",
+                "International Monetary Fund (IMF)",
+                "Global Environment Facility (GEF)"
+            ],
+            "correctAnswerIndex": 1,
+            "explanation": "The Asian Development Bank (ADB) launched the Nature Solutions Finance Hub for Asia and the Pacific at COP28 to attract at least $2 billion in public and private finance for nature-based projects."
+        },
+        {
+            "id": "UPSC-ENV-103",
+            "topic": "Environment",
+            "subTopic": "Climate Mitigation Tech (PYQ 2025)",
+            "text": "With reference to Direct Air Capture (DAC) technology, consider the following statements: 1. It removes carbon dioxide directly from ambient air for permanent geological sequestration. 2. Captured CO2 can be utilised to produce dry ice and synthetic low-carbon aviation fuels. Which of the statements given above is/are correct?",
+            "options": [
+                "1 only",
+                "2 only",
+                "Both 1 and 2",
+                "Neither 1 nor 2"
+            ],
+            "correctAnswerIndex": 2,
+            "explanation": "Both statements are correct. DAC extracts CO2 directly from ambient air; it can either be stored deep underground (carbon sequestration) or combined with green hydrogen to make e-fuels (SAF), plastics precursors, or food-grade dry ice."
+        },
+        {
+            "id": "UPSC-ENV-104",
+            "topic": "Environment",
+            "subTopic": "Ecology & Coevolution (PYQ 2024)",
+            "text": "Which one of the following trees shows an obligate mutualistic relationship with a specific insect that has coevolved as the sole pollinator of that tree?",
+            "options": [
+                "Fig",
+                "Mahua",
+                "Sandalwood",
+                "Silk cotton"
+            ],
+            "correctAnswerIndex": 0,
+            "explanation": "Fig trees (Ficus species) and fig wasps exhibit classic obligate mutualism: each fig species is generally pollinated exclusively by its coevolved fig wasp species, which in turn lays eggs inside the fig's enclosed inflorescence (syconium)."
+        },
+        {
+            "id": "UPSC-ENV-105",
+            "topic": "Environment",
+            "subTopic": "Environmental Pollution (PYQ 2024)",
+            "text": "With reference to per- and polyfluoroalkyl substances (PFAS), often called 'forever chemicals', consider the following statements: 1. They are widespread in drinking water, food, and food-packaging materials. 2. They do not degrade easily in the environment due to strong carbon-fluorine bonds. Which of the statements given above is/are correct?",
+            "options": [
+                "1 only",
+                "2 only",
+                "Both 1 and 2",
+                "Neither 1 nor 2"
+            ],
+            "correctAnswerIndex": 2,
+            "explanation": "Both statements are correct. PFAS are synthetic chemicals used in non-stick cookware, waterproof fabrics, and grease-resistant food wrappers; their extremely strong carbon-fluorine bonds prevent natural breakdown and lead to bioaccumulation."
+        },
+        {
+            "id": "UPSC-ENV-106",
+            "topic": "Environment",
+            "subTopic": "Endemic Biodiversity (PYQ 2025)",
+            "text": "With reference to the Peacock Tarantula (Gooty Tarantula), consider the following statements: 1. It is an arboreal spider (arachnid) rather than a crustacean. 2. Its natural habitat in India is restricted to a small deciduous forest pocket in Andhra Pradesh. Which of the statements given above is/are correct?",
+            "options": [
+                "1 only",
+                "2 only",
+                "Both 1 and 2",
+                "Neither 1 nor 2"
+            ],
+            "correctAnswerIndex": 2,
+            "explanation": "Both statements are correct. Poecilotheria metallica (Peacock/Gooty Tarantula) is a critically endangered metallic-blue arboreal spider endemic to a tiny forest reserve near Nandyal/Gooty in Andhra Pradesh."
+        },
+        {
+            "id": "UPSC-ST-101",
+            "topic": "Science & Tech",
+            "subTopic": "Defence Materials (PYQ 2025)",
+            "text": "What is the common characteristic of the chemical substances generally known as CL-20, HMX, and LLM-105, sometimes mentioned in the news?",
+            "options": [
+                "They are eco-friendly alternatives to hydrofluorocarbon refrigerants",
+                "They are high-energy explosives used in military weapons",
+                "They are solid-state electrolytes for electric vehicle batteries",
+                "They are cryogenic fuels for deep-space rockets"
+            ],
+            "correctAnswerIndex": 1,
+            "explanation": "CL-20, HMX (Octogen), and LLM-105 are high-energy nitramine explosive compounds developed for advanced military warheads, munitions, and thermally stable hypersonic payloads."
+        },
+        {
+            "id": "UPSC-ST-102",
+            "topic": "Science & Tech",
+            "subTopic": "Weather Modification (PYQ 2025)",
+            "text": "Artificial rain (cloud seeding), sometimes proposed to combat drought or severe urban air pollution, commonly disperses which set of substances into moisture-laden clouds?",
+            "options": [
+                "Silver iodide, potassium iodide, and dry ice",
+                "Sodium bicarbonate, sulphur dioxide, and liquid nitrogen",
+                "Calcium carbonate, ozone, and methane",
+                "Lead oxide, ammonium nitrate, and argon"
+            ],
+            "correctAnswerIndex": 0,
+            "explanation": "Cloud seeding disperses ice-nucleating agents like silver iodide, potassium iodide, or dry ice (solid CO2) so supercooled water vapour condenses around them into droplets heavy enough to fall as rain."
+        },
+        {
+            "id": "UPSC-ST-103",
+            "topic": "Science & Tech",
+            "subTopic": "Biotechnology & Medicine (PYQ 2025)",
+            "text": "With reference to Monoclonal Antibodies (mAbs), consider the following statements: 1. They are laboratory-engineered proteins designed to bind to a specific target antigen. 2. They have been explored as therapeutics against viral infections such as the Nipah virus. Which of the statements given above is/are correct?",
+            "options": [
+                "1 only",
+                "2 only",
+                "Both 1 and 2",
+                "Neither 1 nor 2"
+            ],
+            "correctAnswerIndex": 2,
+            "explanation": "Both statements are correct. Monoclonal antibodies are identical lab-made clones targeting a single epitope on an antigen; for example, m102.4 is a monoclonal antibody evaluated for Nipah and Hendra virus treatment."
+        },
+        {
+            "id": "UPSC-ST-104",
+            "topic": "Science & Tech",
+            "subTopic": "Quantum Computing (PYQ 2025)",
+            "text": "Which technology company unveiled 'Ocelot', its first prototype quantum computing chip built around 'cat qubits' to cut quantum error-correction overhead?",
+            "options": [
+                "Microsoft",
+                "IBM",
+                "Amazon (AWS)",
+                "Intel"
+            ],
+            "correctAnswerIndex": 2,
+            "explanation": "Amazon Web Services (AWS) unveiled the Ocelot quantum chip in early 2025, using bosonic 'cat qubits' to suppress bit-flip errors and reduce hardware required for error correction."
+        },
+        {
+            "id": "UPSC-ST-105",
+            "topic": "Science & Tech",
+            "subTopic": "Space Power Systems (PYQ 2024)",
+            "text": "With reference to Radioisotope Thermoelectric Generators (RTGs), consider the following statements: 1. RTGs are miniature nuclear fission reactors. 2. RTGs are used to power onboard systems of deep-spacecraft. 3. RTGs commonly use Plutonium-238 as their heat source. Which of the statements given above are correct?",
+            "options": [
+                "1 and 2 only",
+                "2 and 3 only",
+                "1 and 3 only",
+                "1, 2 and 3"
+            ],
+            "correctAnswerIndex": 1,
+            "explanation": "Statement 1 is incorrect: RTGs do NOT use nuclear fission chain reactions; they convert heat from natural radioactive decay (typically Plutonium-238) directly into electricity via thermocouples. They power missions like Voyager, Curiosity, and Perseverance."
+        },
+        {
+            "id": "UPSC-ST-106",
+            "topic": "Science & Tech",
+            "subTopic": "Indian Space Navigation",
+            "text": "GPS-Aided Geo Augmented Navigation (GAGAN), developed jointly by ISRO and the Airports Authority of India (AAI), is primarily designed to:",
+            "options": [
+                "Provide encrypted military communications for Indian submarines",
+                "Monitor glacial lake outbursts across the Himalayas",
+                "Replace optical fibre networks in rural Gram Panchayats",
+                "Provide satellite-based precision navigation augmentation for civil aviation over Indian airspace"
+            ],
+            "correctAnswerIndex": 3,
+            "explanation": "GAGAN is India's Space-Based Augmentation System (SBAS) using ground reference stations and geostationary satellites to improve GPS accuracy and integrity for aircraft approach and landing across the Indian Flight Information Region."
+        }
+    ]
+}
