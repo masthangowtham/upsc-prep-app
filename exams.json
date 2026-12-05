@@ -1,20 +1,38 @@
 {
   "exams": [
     {
-      "examId": "upsc-gs1-pyq-01",
+      "examId": "upsc-gs1-pyq-pack-01",
       "category": "UPSC Prelims",
-      "title": "UPSC Prelims GS-I: Polity & History PYQs",
-      "description": "10 curated UPSC Prelims Previous Year Questions across Indian Polity and History.",
+      "title": "UPSC Prelims GS-I: 50 Verified PYQs (2024–2026 & Classics)",
+      "description": "1-hour full GS Paper 1 mock across Polity, History, Economy, Geography, Environment & Science.",
       "file": "exam-upsc-pyq-pack-01.json",
       "markingLabel": "+2 / -0.66"
     },
     {
-      "examId": "ssc-state-psc-sample-01",
+      "examId": "upsc-gs1-pyq-pack-02",
+      "category": "UPSC Prelims",
+      "title": "UPSC Prelims GS-I: 50 High-Yield PYQs (Pack 2)",
+      "description": "50 classic UPSC Prelims PYQs across all 7 core subjects.",
+      "file": "exam-upsc-pyq-pack-02.json",
+      "markingLabel": "+2 / -0.66"
+    },
+    {
+      "examId": "upsc-gs1-pyq-01",
+      "category": "UPSC Prelims",
+      "title": "Starter Sample Pack",
+      "description": "Archived starter pack (kept for Dashboard history lookup).",
+      "file": "exam.json",
+      "markingLabel": "+2 / -0.66",
+      "archived": true
+    },
+    {
+      "examId": "govt-sample-01",
       "category": "SSC & State PSC",
-      "title": "General Awareness & Aptitude Drill",
-      "description": "5-question quick practice set showing how easily other govt exams switch & score.",
+      "title": "Govt Sample Pack",
+      "description": "Archived sample pack.",
       "file": "exam-govt-sample.json",
-      "markingLabel": "+2 / -0.50"
+      "markingLabel": "+2 / -0.5",
+      "archived": true
     }
   ]
 }

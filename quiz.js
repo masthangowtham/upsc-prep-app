@@ -1,12 +1,11 @@
 /**
- * Sahithi's IAS Prep — Quiz Engine
+ * Sahithi's IAS Prep — Steady Weekly Quiz Engine
  * Features:
- * - Dynamic exam catalog + cache-busted JSON exam loading
- * - Personalized greeting, rotating daily notes, smart 2-pill countdown, Break Corner modal
- * - Retry My Mistakes (scans Google Sheets + localStorage; graduates questions once answered right)
- * - Revision Vault (star tricky facts during review + Practice Starred mode)
- * - Option Strike-Through, Confidence Tagging (Sure / 50-50 / Guess), Score-Aware Reactions + Confetti
- * - PWA service worker registration + iPhone/Android Home Screen install prompt
+ * - Supports "archived": true in exams.json (hides old packs from Lobby while preserving Dashboard history & Mistakes)
+ * - Unseen-First smart selection (1 weekly 150-250Q pack gives 5 fresh daily mocks without repeats)
+ * - Non-blocking background indexing of archived packs for fast mobile startup
+ * - Defaults large packs to 50 questions (1 hour at 72s/Q)
+ * - Personalized greeting, daily notes, 2-pill countdown, Break Corner, Retry Mistakes, Revision Vault, Strike-Through & Confidence tags
  */
 (function () {
   const { escapeHtml, formatClock, formatDurationHuman, isWebhookConfigured } = window.AppUtils;
@@ -27,11 +26,12 @@
     selectedCatalogItem: null,
     examData: null,
     questionBank: new Map(), // "examId::id" & "id" -> { ...question, _examId }
+    seenQuestionIds: new Set(), // questionIds already answered in past attempts
     pendingMistakes: [],
     remoteQuestionsCache: null,
 
     mode: "full", // "full" | "topic"
-    fullQuestionCount: 10,
+    fullQuestionCount: 50,
     topicCounts: new Map(),
 
     // Active test runtime
@@ -179,6 +179,11 @@
     return `${url}${sep}v=${Date.now()}`;
   }
 
+  function getActiveCatalog() {
+    const active = state.catalog.filter((item) => item && !item.archived);
+    return active.length > 0 ? active : state.catalog;
+  }
+
   // =========================================================================
   // PWA Registration & Home-Screen Install Banner
   // =========================================================================
@@ -222,7 +227,7 @@
   }
 
   // =========================================================================
-  // Personalization, Question Bank & Mistake Scanning
+  // Personalization, Question Bank & Unseen/Mistake Tracking
   // =========================================================================
   async function initPersonal() {
     if (!PH) return;
@@ -253,6 +258,7 @@
     els.vaultCountBadge.textContent = String(PH.getVault().length);
   }
 
+  // Indexes ALL exams (active + archived) in background so Retry Mistakes always resolves old Qs
   async function indexAllQuestionBanks() {
     const files = new Set([CFG.DEFAULT_EXAM_FILE || "exam.json"]);
     state.catalog.forEach((item) => {
@@ -334,19 +340,23 @@
     }
   }
 
-  function computePendingMistakes(remoteEvents) {
+  function computeHistoryStats(remoteEvents) {
     const allEvents = [
       ...(Array.isArray(remoteEvents) ? remoteEvents : (state.remoteQuestionsCache || [])),
       ...getLocalQuestionEvents()
     ].sort((a, b) => a.ts - b.ts);
 
-    // Track latest answered outcome per questionId (answering correctly later graduates it!)
+    const seenIds = new Set();
     const latestByQid = new Map();
+
     for (const ev of allEvents) {
       if (!ev.questionId) continue;
       if (!ev.isCorrect && !ev.isIncorrect) continue;
+      seenIds.add(ev.questionId);
       latestByQid.set(ev.questionId, ev);
     }
+
+    state.seenQuestionIds = seenIds;
 
     const mistakes = [];
     for (const ev of latestByQid.values()) {
@@ -391,17 +401,25 @@
     const personalPromise = initPersonal();
     try {
       await loadCatalog();
-      const firstFile = (state.catalog[0] && state.catalog[0].file) || CFG.DEFAULT_EXAM_FILE || "exam.json";
+      const firstActive = getActiveCatalog()[0] || null;
+      const firstFile = (firstActive && firstActive.file) || CFG.DEFAULT_EXAM_FILE || "exam.json";
+
+      // Load active exam + personalization first for instant startup
       await Promise.all([
         personalPromise,
-        loadExamFile(firstFile, state.catalog[0] || null),
-        indexAllQuestionBanks()
+        loadExamFile(firstFile, firstActive)
       ]);
+      computeHistoryStats([]);
+      renderLobby();
       showView("lobby");
 
-      // Compute mistakes immediately from localStorage, then merge Google Sheets in background
-      computePendingMistakes([]);
-      fetchRemoteQuestionEvents().then((remoteEvents) => computePendingMistakes(remoteEvents));
+      // Load archived banks & Google Sheets history silently in background
+      Promise.all([indexAllQuestionBanks(), fetchRemoteQuestionEvents()]).then(([, remoteEvents]) => {
+        computeHistoryStats(remoteEvents);
+        if (!els.lobbyView.classList.contains("hidden")) {
+          renderLobby();
+        }
+      });
     } catch (err) {
       els.loadingStatus.innerHTML = `Could not load exam data. If opening locally, start a local server (e.g. <code>python -m http.server</code>) instead of <code>file://</code>. <br><small>${escapeHtml(err.message)}</small>`;
     }
@@ -441,7 +459,8 @@
     state.examData = data;
     state.selectedCatalogItem = catalogItem;
     state.mode = "full";
-    state.fullQuestionCount = data.questions.length;
+    // Default to 50 questions (1 hour at 72s/Q) for big weekly packs
+    state.fullQuestionCount = Math.min(50, data.questions.length);
 
     const exId = data.examId || "";
     data.questions.forEach((q) => {
@@ -453,7 +472,7 @@
 
     state.topicCounts = new Map();
     for (const { topic, count } of getTopicsList(data.questions)) {
-      state.topicCounts.set(topic, count);
+      state.topicCounts.set(topic, Math.min(10, count));
     }
     renderLobby();
   }
@@ -467,13 +486,43 @@
     return copy;
   }
 
+  // Always draws fresh unseen questions first; backfills with seen only if unseen run out
+  function pickUnseenFirst(pool, count) {
+    const unseen = [];
+    const seen = [];
+    for (const q of pool) {
+      if (q.id && state.seenQuestionIds.has(String(q.id))) {
+        seen.push(q);
+      } else {
+        unseen.push(q);
+      }
+    }
+    const ordered = [...shuffleCopy(unseen), ...shuffleCopy(seen)];
+    return ordered.slice(0, Math.min(count, ordered.length));
+  }
+
+  function countUnseen(questions) {
+    let n = 0;
+    for (const q of questions) {
+      if (!q.id || !state.seenQuestionIds.has(String(q.id))) n += 1;
+    }
+    return n;
+  }
+
   function getTopicsList(questions) {
     const counts = new Map();
     for (const q of questions) {
       const topic = q.topic || "General";
-      counts.set(topic, (counts.get(topic) || 0) + 1);
+      if (!counts.has(topic)) counts.set(topic, { count: 0, unseen: 0 });
+      const info = counts.get(topic);
+      info.count += 1;
+      if (!q.id || !state.seenQuestionIds.has(String(q.id))) info.unseen += 1;
     }
-    return Array.from(counts.entries()).map(([topic, count]) => ({ topic, count }));
+    return Array.from(counts.entries()).map(([topic, info]) => ({
+      topic,
+      count: info.count,
+      unseen: info.unseen
+    }));
   }
 
   function getMarkingRules(exam) {
@@ -505,31 +554,36 @@
     const all = state.examData.questions;
     if (state.mode === "full") {
       const count = Math.max(1, Math.min(all.length, state.fullQuestionCount));
-      return shuffleCopy(all).slice(0, count);
+      return pickUnseenFirst(all, count);
     }
 
     const picked = [];
     for (const { topic } of getTopicsList(all)) {
       const wanted = state.topicCounts.get(topic) || 0;
       if (wanted <= 0) continue;
-      const pool = shuffleCopy(all.filter((q) => (q.topic || "General") === topic));
-      picked.push(...pool.slice(0, wanted));
+      const pool = all.filter((q) => (q.topic || "General") === topic);
+      picked.push(...pickUnseenFirst(pool, wanted));
     }
     return shuffleCopy(picked);
   }
 
   function renderLobby() {
+    if (!state.examData) return;
     const exam = state.examData;
     const totalAvail = exam.questions.length;
+    const totalUnseen = countUnseen(exam.questions);
     els.lobbyExamTitle.textContent = exam.title || "Mock Test";
 
-    els.examSwitcherGrid.innerHTML = state.catalog
+    // Only render non-archived exams in the Lobby Exam Switcher
+    const activeCatalog = getActiveCatalog();
+    els.examSwitcherGrid.innerHTML = activeCatalog
       .map((item, idx) => {
+        const realIdx = state.catalog.indexOf(item);
         const isSelected = state.selectedCatalogItem
           ? state.selectedCatalogItem.file === item.file
           : idx === 0;
         return `
-          <button type="button" class="exam-choice ${isSelected ? "selected" : ""}" data-catalog-idx="${idx}">
+          <button type="button" class="exam-choice ${isSelected ? "selected" : ""}" data-catalog-idx="${realIdx}">
             <div class="exam-choice-top">
               <span class="badge badge-primary">${escapeHtml(item.category || "Exam")}</span>
               <span class="badge badge-neutral mono">${escapeHtml(item.markingLabel || "+2 / -0.66")}</span>
@@ -546,14 +600,20 @@
     els.fullModeWrap.classList.toggle("hidden", state.mode !== "full");
     els.topicSelectorWrap.classList.toggle("hidden", state.mode !== "topic");
 
-    els.fullAvailHint.textContent = `Randomized from ${totalAvail} available question${totalAvail === 1 ? "" : "s"}`;
+    els.fullAvailHint.textContent =
+      totalUnseen < totalAvail
+        ? `${totalUnseen} new unseen / ${totalAvail} total (fresh questions picked first)`
+        : `${totalAvail} fresh question${totalAvail === 1 ? "" : "s"} ready (unseen picked first)`;
+
     els.fullCountInput.max = String(totalAvail);
     els.fullCountInput.value = String(state.fullQuestionCount);
     els.fullMinusBtn.disabled = state.fullQuestionCount <= 1;
     els.fullPlusBtn.disabled = state.fullQuestionCount >= totalAvail;
 
-    const presets = [3, 5, 10, 25, 50, 100].filter((n) => n < totalAvail);
-    presets.push(totalAvail);
+    const presets = [10, 25, 50, 100].filter((n) => n < totalAvail);
+    if (totalAvail <= 200) presets.push(totalAvail);
+    else if (!presets.includes(totalAvail)) presets.push(totalAvail);
+
     els.fullPresetPills.innerHTML = presets
       .map((n) => {
         const label = n === totalAvail ? `All (${n})` : String(n);
@@ -564,13 +624,14 @@
 
     const topics = getTopicsList(exam.questions);
     els.topicAllocGrid.innerHTML = topics
-      .map(({ topic, count }) => {
+      .map(({ topic, count, unseen }) => {
         const chosen = state.topicCounts.get(topic) || 0;
+        const availLabel = unseen < count ? `${unseen} new / ${count} total` : `${count} available`;
         return `
           <div class="topic-alloc-card ${chosen > 0 ? "active" : ""}">
             <div class="topic-alloc-info">
               <div class="topic-alloc-name">${escapeHtml(topic)}</div>
-              <div class="topic-alloc-avail">${count} available</div>
+              <div class="topic-alloc-avail">${availLabel}</div>
             </div>
             <div class="stepper">
               <button type="button" class="stepper-btn" data-topic-delta="-1" data-topic="${escapeHtml(topic)}" ${chosen <= 0 ? "disabled" : ""} aria-label="Decrease ${escapeHtml(topic)}">&minus;</button>
@@ -1024,7 +1085,7 @@
 
     state.lastPayload = { localPayload, networkPayload };
     saveAttemptLocally(localPayload);
-    computePendingMistakes(state.remoteQuestionsCache || []);
+    computeHistoryStats(state.remoteQuestionsCache || []);
     renderReview(localPayload);
     showView("review");
     postAttemptToWebhook(networkPayload);
@@ -1084,7 +1145,6 @@
     els.resAccuracy.textContent = `${accuracy}%`;
     els.resTotalTime.textContent = formatDurationHuman(payload.totalTimeSeconds);
 
-    // Score-aware personalized reaction + confetti on cutoff clear
     if (PH && els.resultReactionBox) {
       const scorePct = payload.maxScore > 0 ? (payload.finalScore / payload.maxScore) * 100 : 0;
       const isCsat = /csat/i.test(`${payload.examId} ${payload.examTitle} ${payload.category}`);
@@ -1473,7 +1533,6 @@
       renderReviewQuestions();
     });
 
-    // Star / Bookmark toggle during post-test review
     els.reviewList.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-star-idx]");
       if (!btn || !PH) return;
