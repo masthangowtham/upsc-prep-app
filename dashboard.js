@@ -1,16 +1,17 @@
 /**
- * PrepPulse — Super Analytics Dashboard
+ * Sahithi's IAS Prep — Super Analytics Dashboard
  * Features:
  * - Fetches historical Exams & Questions from Google Apps Script doGet JSON (with localStorage fallback)
- * - Cache-busted question bank loading from exams.json/exam*.json for Q&A modal + marking metadata
- * - Consistency & Study Streak card (Current Streak, Best Streak, This Week X/5, 12-week heatmap)
- * - Score Trend (%) chart with inline dashed Cutoff / CSAT threshold line plugin (no extra CDN)
+ * - Smart 2-Pill Countdown, Signature Footer & Unlockable Study Milestones from personal.json
+ * - Consistency & Study Streak (Current, Best, This Week X/5, 12-week heatmap)
+ * - Score Trend (%) chart with inline dashed Cutoff / CSAT threshold line
  * - Confidence & Guesswork Audit table with Net Marks Impact & actionable insight
- * - Topic Accuracy & Avg Time per Topic charts + clickable Exam History drilldown modal
+ * - Clickable Exam History drilldown modal with Revision Vault star bookmarking
  */
 (function () {
   const { escapeHtml, formatDurationHuman, isWebhookConfigured } = window.AppUtils;
   const CFG = window.APP_CONFIG || {};
+  const PH = window.PersonalHub;
 
   const CONFIDENCE_TIERS = [
     { key: "sure", label: "Sure", badgeClass: "badge-conf-sure" },
@@ -19,18 +20,17 @@
   ];
 
   const state = {
+    personalCfg: null,
     rawExams: [],
     rawQuestions: [],
-    questionBank: new Map(), // "examId::questionId" & "questionId" -> full question object
-    examMeta: new Map(), // examId -> { positiveMarks, negativeMarks, title, category }
+    questionBank: new Map(),
+    examMeta: new Map(),
     sourceMode: "loading",
 
-    // Cutoff line config
-    cutoffPreset: "50", // "50" | "33" | "custom" | "off"
+    cutoffPreset: "50",
     cutoffValue: 50,
     cutoffManuallySet: false,
 
-    // Modal state
     activeModalAttempt: null,
     activeModalQuestions: [],
     modalFilter: "all",
@@ -47,9 +47,11 @@
     examFilter: document.getElementById("examFilter"),
     topicFilter: document.getElementById("topicFilter"),
     refreshBtn: document.getElementById("refreshBtn"),
+    dashCountdownRow: document.getElementById("dashCountdownRow"),
     dashBanner: document.getElementById("dashBanner"),
     dashEmpty: document.getElementById("dashEmpty"),
     dashContent: document.getElementById("dashContent"),
+    signatureFooter: document.getElementById("signatureFooter"),
 
     kpiTotalExams: document.getElementById("kpiTotalExams"),
     kpiExamHint: document.getElementById("kpiExamHint"),
@@ -66,6 +68,9 @@
     streakWeekBadge: document.getElementById("streakWeekBadge"),
     heatmapMonths: document.getElementById("heatmapMonths"),
     heatmapGrid: document.getElementById("heatmapGrid"),
+
+    milestonesBadge: document.getElementById("milestonesBadge"),
+    milestonesGrid: document.getElementById("milestonesGrid"),
 
     trendBadge: document.getElementById("trendBadge"),
     cutoffControls: document.getElementById("cutoffControls"),
@@ -86,7 +91,7 @@
     closeAttemptModal: document.getElementById("closeAttemptModal")
   };
 
-  // Inline Chart.js plugin for dashed horizontal Cutoff / CSAT line (zero extra CDN)
+  // Inline Chart.js plugin for dashed horizontal Cutoff / CSAT line
   const cutoffLinePlugin = {
     id: "cutoffLine",
     afterDatasetsDraw(chart, _args, opts) {
@@ -150,17 +155,22 @@
   function initPwa() {
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {
-          // Ignore on unsupported schemes
-        });
+        navigator.serviceWorker.register("./sw.js").catch(() => { });
       });
     }
+  }
+
+  async function initPersonal() {
+    if (!PH) return;
+    state.personalCfg = await PH.load();
+    PH.renderCountdowns(els.dashCountdownRow, state.personalCfg);
+    PH.renderFooter(els.signatureFooter, state.personalCfg);
   }
 
   async function init() {
     initPwa();
     bindEvents();
-    await loadQuestionBanks();
+    await Promise.all([initPersonal(), loadQuestionBanks()]);
     await loadDashboardData();
   }
 
@@ -215,12 +225,44 @@
     els.attemptModal.addEventListener("click", (e) => {
       if (e.target === els.attemptModal) els.attemptModal.classList.add("hidden");
     });
+
     els.modalFilterTabs.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-modal-filter]");
       if (!btn) return;
       state.modalFilter = btn.dataset.modalFilter;
       renderModalQuestions();
     });
+
+    // Star / Bookmark toggle inside historical Q&A modal
+    els.attemptDetailList.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-modal-star-idx]");
+      if (!btn || !PH) return;
+      const idx = Number(btn.dataset.modalStarIdx);
+      const entry = state.activeModalQuestions[idx];
+      if (!entry) return;
+      const details = resolveQuestionDetails(entry);
+      if (!details || !details.text) return;
+
+      const correctIdx = typeof details.correctAnswerIndex === "number"
+        ? details.correctAnswerIndex
+        : entry.correctAnswerIndex;
+
+      const isNowStarred = PH.toggleStar({
+        examId: entry.examId || "upsc-exam",
+        questionId: entry.questionId,
+        topic: entry.topic || details.topic || "General",
+        subTopic: entry.subTopic || details.subTopic || "",
+        text: details.text,
+        options: Array.isArray(details.options) ? details.options : [],
+        correctAnswerIndex: correctIdx,
+        explanation: details.explanation || ""
+      });
+
+      btn.classList.toggle("is-starred", isNowStarred);
+      btn.setAttribute("aria-pressed", String(isNowStarred));
+      btn.innerHTML = isNowStarred ? "&#9733; Saved" : "&#9734; Save";
+    });
+
     window.addEventListener("themechange", () => {
       if (!els.dashContent.classList.contains("hidden")) renderAll();
     });
@@ -236,9 +278,7 @@
           if (item && item.file) filesToLoad.add(item.file);
         });
       }
-    } catch (_) {
-      // Ignore catalog errors
-    }
+    } catch (_) { }
 
     await Promise.all(
       Array.from(filesToLoad).map(async (file) => {
@@ -260,9 +300,7 @@
             if (exId) state.questionBank.set(`${exId}::${q.id}`, q);
             if (!state.questionBank.has(q.id)) state.questionBank.set(q.id, q);
           });
-        } catch (_) {
-          // Ignore individual missing files
-        }
+        } catch (_) { }
       })
     );
   }
@@ -498,7 +536,8 @@
     if (isEmpty) return;
 
     renderKpis(exams, questions);
-    renderStreakAndHeatmap(state.rawExams);
+    const streakMetrics = renderStreakAndHeatmap(state.rawExams);
+    renderMilestones(state.rawExams, state.rawQuestions, streakMetrics);
     renderCharts(exams, questions);
     renderConfidenceAudit(exams, questions);
     renderHistoryTable(exams, questions);
@@ -543,13 +582,24 @@
     return new Date(y, m - 1, d, 12, 0, 0);
   }
 
+  function getMondayKey(d) {
+    const copy = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12, 0, 0);
+    const dayMon0 = (copy.getDay() + 6) % 7;
+    copy.setDate(copy.getDate() - dayMon0);
+    return toLocalDateKey(copy);
+  }
+
   function renderStreakAndHeatmap(allExams) {
     const countsByDay = new Map();
+    const countsByWeek = new Map();
+
     for (const ex of allExams) {
       const d = new Date(ex.examDate);
       if (Number.isNaN(d.getTime())) continue;
-      const key = toLocalDateKey(d);
-      countsByDay.set(key, (countsByDay.get(key) || 0) + 1);
+      const dayKey = toLocalDateKey(d);
+      countsByDay.set(dayKey, (countsByDay.get(dayKey) || 0) + 1);
+      const wkKey = getMondayKey(d);
+      countsByWeek.set(wkKey, (countsByWeek.get(wkKey) || 0) + 1);
     }
 
     const today = new Date();
@@ -560,7 +610,6 @@
     yesterday.setDate(yesterday.getDate() - 1);
     const yesterdayKey = toLocalDateKey(yesterday);
 
-    // Current Streak (alive if practiced today or yesterday)
     let currentStreak = 0;
     let cursor = null;
     if (countsByDay.has(todayKey)) cursor = new Date(today);
@@ -571,7 +620,6 @@
       cursor.setDate(cursor.getDate() - 1);
     }
 
-    // Best Streak across all logged dates
     const sortedKeys = Array.from(countsByDay.keys()).sort();
     let bestStreak = 0;
     let run = 0;
@@ -588,19 +636,13 @@
       prevDate = currDate;
     }
 
-    // This Week (Monday to Sunday) vs 5-exam weekly goal
-    const dayOfWeekMon0 = (today.getDay() + 6) % 7; // Mon=0 .. Sun=6
+    const dayOfWeekMon0 = (today.getDay() + 6) % 7;
     const weekStart = new Date(today);
     weekStart.setDate(today.getDate() - dayOfWeekMon0);
 
-    let examsThisWeek = 0;
-    for (let i = 0; i < 7; i++) {
-      const d = new Date(weekStart);
-      d.setDate(weekStart.getDate() + i);
-      examsThisWeek += countsByDay.get(toLocalDateKey(d)) || 0;
-    }
+    const examsThisWeek = countsByWeek.get(toLocalDateKey(weekStart)) || 0;
+    const maxWeeklyExams = countsByWeek.size ? Math.max(...countsByWeek.values()) : 0;
 
-    // 12-Week Grid (12 columns, Mon-Sun rows)
     const weeks = 12;
     const gridStart = new Date(weekStart);
     gridStart.setDate(weekStart.getDate() - (weeks - 1) * 7);
@@ -665,6 +707,98 @@
 
     els.heatmapMonths.innerHTML = monthLabels.join("");
     els.heatmapGrid.innerHTML = colHtml.join("");
+
+    return { currentStreak, bestStreak, examsThisWeek, maxWeeklyExams };
+  }
+
+  // =========================================================================
+  // Unlockable Study Milestones
+  // =========================================================================
+  function renderMilestones(allExams, allQuestions, streakMetrics) {
+    if (!els.milestonesGrid) return;
+    const cfg = state.personalCfg || (PH ? PH.getConfig() : {});
+    const mCopy = (cfg && cfg.milestones) || {};
+
+    let cutoffClearedCount = 0;
+    for (const ex of allExams) {
+      const { pos } = getExamMarking(ex.examId, ex);
+      const maxScore = Math.max(1, (Number(ex.totalQuestions) || 1) * pos);
+      const pct = (ex.finalScore / maxScore) * 100;
+      const isCsat = /csat/i.test(`${ex.examId} ${ex.examTitle} ${ex.category}`);
+      if (pct >= (isCsat ? 33 : 50)) cutoffClearedCount += 1;
+    }
+
+    const totalExams = allExams.length;
+    const totalQuestions = allQuestions.length;
+    const bestWeek = streakMetrics ? streakMetrics.maxWeeklyExams : 0;
+    const bestStreak = streakMetrics ? streakMetrics.bestStreak : 0;
+
+    const defs = [
+      {
+        key: "firstExam",
+        icon: "01",
+        unlocked: totalExams >= 1,
+        progress: `${Math.min(totalExams, 1)} / 1 exam`,
+        fallbackTitle: "First Step Taken",
+        fallbackNote: "Test #1 is in the books — the hardest part is starting!"
+      },
+      {
+        key: "weeklyGoal",
+        icon: "5W",
+        unlocked: bestWeek >= 5,
+        progress: `Best week: ${Math.min(bestWeek, 5)} / 5`,
+        fallbackTitle: "5-Test Week Crushed",
+        fallbackNote: "5 mocks in a single week! Officer-level discipline."
+      },
+      {
+        key: "streak7",
+        icon: "7D",
+        unlocked: bestStreak >= 7,
+        progress: `Best streak: ${Math.min(bestStreak, 7)} / 7d`,
+        fallbackTitle: "7-Day Unbroken Streak",
+        fallbackNote: "A full week without missing a beat."
+      },
+      {
+        key: "questions100",
+        icon: "100",
+        unlocked: totalQuestions >= 100,
+        progress: `${Math.min(totalQuestions, 100)} / 100 Qs`,
+        fallbackTitle: "Century Club (100+ Qs)",
+        fallbackNote: "100+ questions analyzed — every one sharpens your instincts."
+      },
+      {
+        key: "cutoffCleared",
+        icon: "50%",
+        unlocked: cutoffClearedCount >= 1,
+        progress: cutoffClearedCount > 0 ? `Cleared ${cutoffClearedCount}x` : "Cross 50% GS-I / 33% CSAT",
+        fallbackTitle: "Cutoff Breached",
+        fallbackNote: "You crossed the target cutoff line!"
+      }
+    ];
+
+    const unlockedCount = defs.filter((d) => d.unlocked).length;
+    if (els.milestonesBadge) {
+      els.milestonesBadge.textContent = `${unlockedCount} / ${defs.length} Unlocked`;
+      els.milestonesBadge.className = `badge mono ${unlockedCount === defs.length ? "badge-success" : "badge-primary"}`;
+    }
+
+    els.milestonesGrid.innerHTML = defs
+      .map((d) => {
+        const custom = mCopy[d.key] || {};
+        const title = custom.title || d.fallbackTitle;
+        const note = custom.note || d.fallbackNote;
+        return `
+          <div class="milestone-item ${d.unlocked ? "unlocked" : "locked"}">
+            <div class="milestone-top">
+              <span class="milestone-icon mono">${escapeHtml(d.icon)}</span>
+              <span class="badge ${d.unlocked ? "badge-success" : "badge-neutral"}">${d.unlocked ? "Unlocked" : escapeHtml(d.progress)}</span>
+            </div>
+            <div class="milestone-title">${escapeHtml(title)}</div>
+            <div class="milestone-note">${escapeHtml(d.unlocked ? note : `Goal: ${d.progress}`)}</div>
+          </div>
+        `;
+      })
+      .join("");
   }
 
   // =========================================================================
@@ -694,7 +828,6 @@
     Chart.defaults.color = c.text;
     Chart.defaults.font.family = '"Inter", system-ui, sans-serif';
 
-    // 1. Score Trend Line Chart (Percentage + Cutoff Line)
     destroyChart("trend");
     const trendLabels = exams.map((e, i) => {
       const d = new Date(e.examDate);
@@ -777,7 +910,6 @@
       plugins: [cutoffLinePlugin]
     });
 
-    // Aggregate per topic
     const topicMap = new Map();
     for (const q of questions) {
       const topic = q.topic || "General";
@@ -803,7 +935,6 @@
       return s.total ? Number((s.timeSum / s.total).toFixed(1)) : 0;
     });
 
-    // 2. Topic Accuracy Bar Chart
     destroyChart("accuracy");
     state.charts.accuracy = new Chart(document.getElementById("topicAccuracyChart"), {
       type: "bar",
@@ -845,7 +976,6 @@
       }
     });
 
-    // 3. Avg Time per Topic Bar Chart
     destroyChart("time");
     state.charts.time = new Chart(document.getElementById("topicTimeChart"), {
       type: "bar",
@@ -935,7 +1065,6 @@
       `;
     }).join("");
 
-    // Actionable 1-line insight
     if (totalTaggedAttempted === 0) {
       els.confidenceInsight.innerHTML =
         `<strong>Tip:</strong> Tag questions as <strong>Sure</strong>, <strong>50-50</strong>, or <strong>Guess</strong> during tests to see if your eliminations gain or lose marks.`;
@@ -1101,6 +1230,12 @@
           ? `<span class="badge badge-conf badge-conf-${escapeHtml(conf)}">${escapeHtml(confLabels[conf])}</span>`
           : "";
 
+        const canStar = Boolean(PH && details && details.text);
+        const starred = canStar ? PH.isStarred(entry.examId, entry.questionId) : false;
+        const starBtnHtml = canStar
+          ? `<button type="button" class="star-btn ${starred ? "is-starred" : ""}" data-modal-star-idx="${idx}" aria-pressed="${starred}" title="${starred ? "Remove from Revision Vault" : "Save to Revision Vault"}">${starred ? "&#9733; Saved" : "&#9734; Save"}</button>`
+          : "";
+
         let bodyHtml = "";
         if (details && Array.isArray(details.options)) {
           const correctIdx = typeof details.correctAnswerIndex === "number"
@@ -1157,6 +1292,7 @@
                 ${confBadge}
               </div>
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                ${starBtnHtml}
                 <span class="badge badge-neutral mono">${entry.timeSpentSeconds}s</span>
                 ${statusBadge}
               </div>

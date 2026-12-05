@@ -3,9 +3,9 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#2563eb" />
-  <title>PrepPulse — UPSC &amp; Govt Exam Mock Engine</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4f46e5" />
+  <title>Sahithi's IAS Prep — Mock Test Engine</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
@@ -21,9 +21,12 @@
   <header class="topbar">
     <div class="topbar-inner">
       <a href="index.html" class="brand">
-        <div class="brand-mark">PP</div>
+        <div class="brand-mark brand-mark-ias" aria-hidden="true">
+          <span class="bm-big">S</span>
+          <span class="bm-small">IAS</span>
+        </div>
         <div class="brand-text">
-          <span class="brand-name">PrepPulse</span>
+          <span class="brand-name">Sahithi's IAS Prep</span>
           <span class="brand-sub">UPSC &amp; Govt Exam Practice</span>
         </div>
       </a>
@@ -50,11 +53,11 @@
   </header>
 
   <main class="container">
-    <!-- Subtle PWA Home-Screen Install Banner (hidden unless installable / iOS Safari) -->
-    <div id="pwaInstallBanner" class="pwa-install-banner hidden" role="region" aria-label="Install PrepPulse">
+    <!-- Subtle PWA Home-Screen Install Banner -->
+    <div id="pwaInstallBanner" class="pwa-install-banner hidden" role="region" aria-label="Install Sahithi's IAS Prep">
       <div class="pwa-install-copy">
         <span class="badge badge-primary">App Mode</span>
-        <span id="pwaInstallText">Install PrepPulse on your home screen for full-screen, distraction-free tests.</span>
+        <span id="pwaInstallText">Add to your Home Screen for full-screen, distraction-free mock tests.</span>
       </div>
       <div class="pwa-install-actions">
         <button id="pwaInstallActionBtn" class="btn btn-primary btn-sm hidden" type="button">Install App</button>
@@ -72,14 +75,51 @@
       </div>
     </section>
 
-    <!-- 1. Pre-Test Lobby (Exam Switcher + Topic-Wise Selector) -->
+    <!-- 1. Pre-Test Lobby -->
     <section id="lobbyView" class="lobby-wrap hidden">
+      <!-- Personal Greeting, Daily Note & Smart 2-Pill Countdown -->
+      <div class="card personal-strip">
+        <div class="personal-top">
+          <div class="personal-greeting-wrap">
+            <h2 class="personal-greeting" id="greetingText">Good morning, Sahithi</h2>
+            <p class="personal-note" id="dailyNoteText">Ready for today's focused session?</p>
+          </div>
+          <div class="personal-actions">
+            <button id="nextNoteBtn" class="btn btn-ghost btn-sm" type="button" title="Show another daily note"
+              aria-label="Next daily note">&#8635;</button>
+            <button id="openBreakModalBtn" class="btn btn-secondary btn-sm" type="button">Break Corner</button>
+          </div>
+        </div>
+        <div id="countdownRow" class="countdown-row hidden" aria-label="Upcoming exam countdowns"></div>
+      </div>
+
+      <!-- High-Impact Study Shortcuts: Retry Mistakes & Revision Vault -->
+      <div class="quick-tools-grid">
+        <button id="retryMistakesBtn" class="card quick-tool-card" type="button" disabled>
+          <div class="quick-tool-head">
+            <span class="badge badge-danger">Mistake Revision</span>
+            <span class="quick-tool-count mono" id="retryMistakesCount">0</span>
+          </div>
+          <div class="quick-tool-title">Retry My Mistakes</div>
+          <div class="quick-tool-sub" id="retryMistakesSub">Scanning past attempts...</div>
+        </button>
+
+        <button id="openVaultBtn" class="card quick-tool-card" type="button">
+          <div class="quick-tool-head">
+            <span class="badge badge-warning">&#9733; Revision Vault</span>
+            <span class="quick-tool-count mono" id="vaultCountBadge">0</span>
+          </div>
+          <div class="quick-tool-title">Starred Questions</div>
+          <div class="quick-tool-sub">Review or quiz saved Articles, schemes &amp; tricky facts</div>
+        </button>
+      </div>
+
       <div class="card hero-card">
         <div class="hero-eyebrow">Daily Practice Engine</div>
         <h1 class="hero-title" id="lobbyExamTitle">UPSC Prelims GS Paper 1</h1>
         <p class="hero-desc">
-          Switch between exams or practice a single topic. Every attempt automatically tracks per-question time,
-          confidence, and logs your progress to your analytics dashboard.
+          Switch between exams or practice a single topic. Every attempt tracks per-question pace, confidence, and syncs
+          directly to your analytics dashboard.
         </p>
 
         <span class="section-label">1. Choose Exam / Goal</span>
@@ -156,7 +196,7 @@
       </div>
     </section>
 
-    <!-- 2. Active Quiz Engine -->
+    <!-- 2. Active Quiz Engine (Zero Distractions) -->
     <section id="quizView" class="hidden">
       <div class="quiz-topbar-bar">
         <div class="quiz-meta">
@@ -212,8 +252,7 @@
 
           <p id="qText" class="question-text"></p>
           <div id="optionsList" class="options-list" role="radiogroup" aria-label="Answer options"></div>
-          <div class="option-hint-note">Tip: Tap <strong>&times;</strong> (or right-click on desktop) to strike through
-            ruled-out options.</div>
+          <div class="option-hint-note">Tip: Tap <strong>&times;</strong> to strike through ruled-out options.</div>
 
           <div class="question-actions">
             <div class="action-group">
@@ -261,6 +300,8 @@
           </div>
         </div>
 
+        <div id="resultReactionBox" class="reaction-box hidden"></div>
+
         <div class="result-kpis">
           <div class="mini-kpi">
             <div class="mini-kpi-val" style="color:var(--success);" id="resCorrect">0</div>
@@ -304,6 +345,9 @@
 
       <div id="reviewList" class="review-wrap" style="margin:0;"></div>
     </section>
+
+    <!-- Subtle Signature Footer (auto-hidden during active tests) -->
+    <footer id="signatureFooter" class="signature-footer"></footer>
   </main>
 
   <!-- Submit Confirmation Modal -->
@@ -321,8 +365,55 @@
     </div>
   </div>
 
+  <!-- Break Corner Modal (Swipeable Photos & Memes) -->
+  <div id="breakModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="breakModalTitle">
+    <div class="modal-card break-modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="breakModalTitle" class="modal-title">Break Corner</h2>
+          <div style="font-size:0.8rem;color:var(--text-muted);">Quick recharge — swipe left or right</div>
+        </div>
+        <button id="closeBreakModal" class="btn btn-secondary btn-sm" type="button">Close</button>
+      </div>
+      <div class="break-stage">
+        <img id="breakImg" class="break-img hidden" alt="Break corner photo" />
+        <div id="breakFallback" class="break-fallback hidden"></div>
+      </div>
+      <p id="breakCaption" class="break-caption"></p>
+      <div class="break-nav">
+        <button id="breakPrevBtn" class="btn btn-secondary btn-sm" type="button">Prev</button>
+        <span id="breakCounter" class="badge badge-neutral mono">0 / 0</span>
+        <div style="display:flex;gap:6px;">
+          <button id="breakShuffleBtn" class="btn btn-ghost btn-sm" type="button">Surprise Me</button>
+          <button id="breakNextBtn" class="btn btn-primary btn-sm" type="button">Next</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Revision Vault Modal (Starred Questions) -->
+  <div id="vaultModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="vaultModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="vaultModalTitle" class="modal-title">&#9733; Revision Vault</h2>
+          <div id="vaultCountLabel" style="font-size:0.82rem;color:var(--text-muted);">0 starred questions</div>
+        </div>
+        <button id="closeVaultModal" class="btn btn-secondary btn-sm" type="button">Close</button>
+      </div>
+      <div class="vault-toolbar">
+        <select id="vaultTopicFilter" class="select-pill" aria-label="Filter starred questions by topic">
+          <option value="all">All Topics</option>
+        </select>
+        <button id="practiceVaultBtn" class="btn btn-primary btn-sm" type="button" disabled>Practice Starred</button>
+      </div>
+      <div id="vaultList" class="modal-review-list"></div>
+    </div>
+  </div>
+
   <script src="config.js"></script>
   <script src="theme.js"></script>
+  <script src="personal.js"></script>
   <script src="quiz.js"></script>
 </body>
 

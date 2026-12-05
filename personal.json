@@ -1,0 +1,78 @@
+{
+    "userName": "Sahithi",
+    "appName": "Sahithi's IAS Prep",
+    "shortName": "Sahithi IAS",
+    "footerMain": "Built for Sahithi's UPSC journey",
+    "footerJoke": "PS: Once you clear IAS, don't forget my 1000 acres.",
+    "primaryExam": {
+        "name": "UPSC CSE Prelims 2027",
+        "date": "2027-05-23"
+    },
+    "upcomingExams": [
+        {
+            "name": "APPSC Group 1 Prelims",
+            "date": "2027-01-24"
+        },
+        {
+            "name": "APPSC Group 2 Screening",
+            "date": "2027-02-21"
+        },
+        {
+            "name": "UPSC CDS (I) 2027",
+            "date": "2027-04-11"
+        },
+        {
+            "name": "UPSC CAPF (AC) 2027",
+            "date": "2027-07-04"
+        },
+        {
+            "name": "UPSC CSE Mains 2027",
+            "date": "2027-08-20"
+        },
+        {
+            "name": "UPSC CDS (II) 2027",
+            "date": "2027-09-19"
+        }
+    ],
+    "dailyNotes": [
+        "One focused hour today beats ten stressed hours next month. You've got this!",
+        "Every wrong MCQ today is one trap you will dodge in the real exam hall.",
+        "Consistency beats intensity. Show up, knock out today's mock, and own the day.",
+        "Quick reminder: read 'NOT' and 'Incorrect' twice before locking your answer.",
+        "Small daily deposits compound into a rank. Ready for today's session?",
+        "Don't chase perfection on mock scores — chase learning one new fact per question.",
+        "Future Collector Sahithi is built one 1-hour test at a time. Let's go!"
+    ],
+    "specialDates": {
+        "2027-05-22": "Rest well tonight and trust your preparation. Tomorrow is yours!",
+        "2027-05-23": "Exam day! Stay calm, trust your instincts, and crush it!"
+    },
+    "breakMedia": [
+        {
+            "src": "media/meme-1.jpg",
+            "caption": "Add your favorite photos or memes inside the media/ folder and list them in personal.json!"
+        }
+    ],
+    "milestones": {
+        "firstExam": {
+            "title": "First Step Taken",
+            "note": "Test #1 is in the books — the hardest part is starting!"
+        },
+        "weeklyGoal": {
+            "title": "5-Test Week Crushed",
+            "note": "5 mocks in a single week! That's officer-level discipline."
+        },
+        "streak7": {
+            "title": "7-Day Unbroken Streak",
+            "note": "A full week without missing a beat. Keep the momentum rolling!"
+        },
+        "questions100": {
+            "title": "Century Club (100+ Qs)",
+            "note": "100+ questions analyzed — every single one sharpens your instincts."
+        },
+        "cutoffCleared": {
+            "title": "Cutoff Breached",
+            "note": "You crossed the target cutoff line! Those 1000 acres are looking closer."
+        }
+    }
+}

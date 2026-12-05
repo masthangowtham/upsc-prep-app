@@ -2015,3 +2015,459 @@ select:focus-visible {
     width: 40px;
   }
 }
+
+/* ==========================================================================
+   Sahithi's IAS Prep — Personalization, Revision Vault, Milestones & iOS Polish
+   ========================================================================== */
+
+/* iPhone Safe Areas & Touch Responsiveness */
+.topbar {
+  height: auto;
+  min-height: var(--header-h);
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.topbar-inner {
+  min-height: var(--header-h);
+}
+
+.container {
+  padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+}
+
+button,
+a,
+select,
+input {
+  touch-action: manipulation;
+}
+
+/* Custom S / IAS Brand Mark */
+.brand-mark-ias {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  line-height: 1;
+  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+}
+
+.bm-big {
+  font-size: 1.12rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.bm-small {
+  font-size: 0.44rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  opacity: 0.92;
+  padding-top: 1px;
+  border-top: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+/* Greeting, Rotating Note & Smart 2-Pill Countdown */
+.personal-strip {
+  padding: 16px 20px;
+  display: grid;
+  gap: 12px;
+}
+
+.personal-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.personal-greeting-wrap {
+  min-width: 0;
+  flex: 1;
+}
+
+.personal-greeting {
+  margin: 0 0 3px;
+  font-size: clamp(1.08rem, 2.5vw, 1.28rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.personal-note {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.personal-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.countdown-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dash-countdown {
+  margin-bottom: 18px;
+}
+
+.countdown-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 0.8rem;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  max-width: 100%;
+}
+
+.countdown-primary {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+
+.countdown-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary);
+  flex-shrink: 0;
+}
+
+.countdown-tag {
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.countdown-name {
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.countdown-days {
+  font-weight: 800;
+  color: var(--primary);
+  white-space: nowrap;
+}
+
+.countdown-next .countdown-days {
+  color: var(--text);
+}
+
+/* Quick Revision Shortcuts (Retry Mistakes + Revision Vault) */
+.quick-tools-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.quick-tool-card {
+  text-align: left;
+  padding: 15px 17px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: transform var(--transition), border-color var(--transition);
+}
+
+.quick-tool-card:hover:not(:disabled) {
+  border-color: var(--primary);
+  transform: translateY(-1px);
+}
+
+.quick-tool-card:disabled {
+  opacity: 0.62;
+  cursor: default;
+}
+
+.quick-tool-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.quick-tool-count {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.quick-tool-title {
+  font-weight: 800;
+  font-size: 0.96rem;
+  color: var(--text);
+}
+
+.quick-tool-sub {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.38;
+}
+
+/* Score-Aware Result Reaction Banner */
+.reaction-box {
+  padding: 13px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  display: grid;
+  gap: 3px;
+}
+
+.reaction-celebrate {
+  background: var(--success-soft);
+  border-color: var(--success);
+}
+
+.reaction-good {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+
+.reaction-encourage {
+  background: var(--warning-soft);
+  border-color: var(--warning);
+}
+
+.reaction-headline {
+  font-weight: 800;
+  font-size: 0.95rem;
+  color: var(--text);
+}
+
+.reaction-msg {
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+}
+
+.confetti-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 90;
+}
+
+/* Revision Vault Star Button & Toolbar */
+.star-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 0.76rem;
+  font-weight: 700;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+  transition: all var(--transition);
+}
+
+.star-btn:hover {
+  border-color: var(--warning);
+  color: var(--warning);
+}
+
+.star-btn.is-starred {
+  background: var(--warning-soft);
+  border-color: var(--warning);
+  color: var(--warning);
+}
+
+.vault-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+/* Break Corner Photo & Meme Modal */
+.break-modal-card {
+  max-width: 560px;
+}
+
+.break-stage {
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  min-height: 240px;
+  max-height: 55dvh;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 8px;
+}
+
+.break-img {
+  max-width: 100%;
+  max-height: 52dvh;
+  border-radius: 10px;
+  object-fit: contain;
+  display: block;
+}
+
+.break-fallback {
+  padding: 24px 16px;
+  text-align: center;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.break-caption {
+  margin: 12px 0 14px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+  text-align: center;
+}
+
+.break-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Unlockable Study Milestones */
+.milestones-card {
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.milestones-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 10px;
+}
+
+.milestone-item {
+  padding: 13px 14px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border);
+  background: var(--surface-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.milestone-item.unlocked {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+
+.milestone-item.locked {
+  opacity: 0.68;
+}
+
+.milestone-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.milestone-icon {
+  min-width: 34px;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: grid;
+  place-items: center;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--primary);
+}
+
+.milestone-item.unlocked .milestone-icon {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.milestone-title {
+  font-weight: 800;
+  font-size: 0.88rem;
+  color: var(--text);
+}
+
+.milestone-note {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+/* Signature & 1000 Acres Footer */
+.signature-footer {
+  margin-top: 34px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+  display: grid;
+  gap: 3px;
+}
+
+.sig-main {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.sig-joke {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* Prevent iOS Safari auto-zoom when tapping inputs/dropdowns on iPhone */
+@media (max-width: 768px) {
+
+  input,
+  select,
+  .select-pill,
+  .stepper-input,
+  .cutoff-custom-wrap input {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 600px) {
+  .quick-tools-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .countdown-pill {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .countdown-name {
+    flex: 1;
+  }
+}

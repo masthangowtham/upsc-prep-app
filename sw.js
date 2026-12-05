@@ -1,4 +1,4 @@
-const CACHE_NAME = "preppulse-shell-v1";
+const CACHE_NAME = "sahithi-ias-shell-v2";
 
 self.addEventListener("install", (event) => {
     self.skipWaiting();
@@ -11,6 +11,7 @@ self.addEventListener("install", (event) => {
                 "./styles.css",
                 "./config.js",
                 "./theme.js",
+                "./personal.js",
                 "./quiz.js",
                 "./dashboard.js",
                 "./manifest.json"
@@ -33,10 +34,8 @@ self.addEventListener("fetch", (event) => {
     if (req.method !== "GET") return;
 
     const url = new URL(req.url);
-    // Let Google Apps Script, Google Fonts, and Chart.js CDN bypass SW caching
     if (url.origin !== self.location.origin) return;
 
-    // Normalize cache key without ?v= cache-buster so offline fallback works cleanly
     const cacheKey = url.origin + url.pathname;
 
     event.respondWith(

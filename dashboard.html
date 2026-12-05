@@ -3,9 +3,9 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#2563eb" />
-  <title>PrepPulse — Super Analytics Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4f46e5" />
+  <title>Sahithi's IAS Prep — Analytics Dashboard</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
@@ -22,9 +22,12 @@
   <header class="topbar">
     <div class="topbar-inner">
       <a href="index.html" class="brand">
-        <div class="brand-mark">PP</div>
+        <div class="brand-mark brand-mark-ias" aria-hidden="true">
+          <span class="bm-big">S</span>
+          <span class="bm-small">IAS</span>
+        </div>
         <div class="brand-text">
-          <span class="brand-name">PrepPulse</span>
+          <span class="brand-name">Sahithi's IAS Prep</span>
           <span class="brand-sub">Performance Analytics</span>
         </div>
       </a>
@@ -53,7 +56,7 @@
   <main class="container">
     <div class="dash-header">
       <div>
-        <h1 class="dash-title">Super Analytics Dashboard</h1>
+        <h1 class="dash-title">Analytics Dashboard</h1>
         <p class="dash-sub" id="dataSourceLabel">Loading attempt history...</p>
       </div>
       <div class="dash-controls">
@@ -67,13 +70,17 @@
       </div>
     </div>
 
+    <!-- Smart 2-Pill Countdown -->
+    <div id="dashCountdownRow" class="countdown-row dash-countdown hidden" aria-label="Upcoming exam countdowns"></div>
+
     <div id="dashBanner" class="notice-banner hidden"></div>
 
     <!-- Empty State -->
     <section id="dashEmpty" class="card empty-state hidden">
       <h2 style="margin-top:0;">No Exam Attempts Yet</h2>
       <p style="max-width:48ch;margin:0 auto 18px;">
-        Take your first mock test to see your score trend, topic accuracy, guesswork audit, and study streak here.
+        Take your first mock test to see your score trend, topic accuracy, guesswork audit, study streak, and milestones
+        here.
       </p>
       <a href="index.html" class="btn btn-primary">Take a Mock Test</a>
     </section>
@@ -157,6 +164,18 @@
           <span class="hm-cell hm-lvl-4" aria-hidden="true"></span>
           <span>More</span>
         </div>
+      </div>
+
+      <!-- Unlockable Milestones -->
+      <div class="card milestones-card">
+        <div class="chart-head">
+          <div>
+            <h2 class="chart-title">Study Milestones</h2>
+            <p class="streak-sub">Achievements unlocked automatically as your prep compounds</p>
+          </div>
+          <span class="badge badge-primary mono" id="milestonesBadge">0 / 5 Unlocked</span>
+        </div>
+        <div id="milestonesGrid" class="milestones-grid"></div>
       </div>
 
       <!-- Charts -->
@@ -255,9 +274,11 @@
         </div>
       </div>
     </section>
+
+    <footer id="signatureFooter" class="signature-footer"></footer>
   </main>
 
-  <!-- Attempt Drilldown Modal (Full Q&A Review) -->
+  <!-- Attempt Drilldown Modal (Full Q&A Review + Star Bookmarks) -->
   <div id="attemptModal" class="modal-backdrop hidden" role="dialog" aria-modal="true"
     aria-labelledby="attemptModalTitle">
     <div class="modal-card">
@@ -266,7 +287,7 @@
           <h2 id="attemptModalTitle" class="modal-title">Attempt Details</h2>
           <div id="attemptModalMeta" style="font-size:0.84rem;color:var(--text-muted);margin-top:2px;"></div>
         </div>
-        <button id="closeAttemptModal" class="btn btn-secondary" type="button">Close</button>
+        <button id="closeAttemptModal" class="btn btn-secondary btn-sm" type="button">Close</button>
       </div>
       <div id="attemptModalSummary" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;"></div>
       <div class="filter-tabs" id="modalFilterTabs">
@@ -282,6 +303,7 @@
 
   <script src="config.js"></script>
   <script src="theme.js"></script>
+  <script src="personal.js"></script>
   <script src="dashboard.js"></script>
 </body>
 

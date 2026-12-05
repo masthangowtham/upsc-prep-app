@@ -1,17 +1,17 @@
 /**
- * PrepPulse — Quiz Engine
+ * Sahithi's IAS Prep — Quiz Engine
  * Features:
- * - Dynamic exam catalog + cache-busted JSON exam loading (fallback to exam.json)
- * - Full Mock with selectable question count + Fisher-Yates randomization
- * - Topic-Wise practice with per-topic question count steppers
- * - Real govt exam pace timer: totalSeconds = selectedCount * secondsPerQuestion
- * - Option Strike-Through (eliminate button + right-click)
- * - Confidence Tagging (Sure / 50-50 / Guess) synced to Google Sheets & localStorage
- * - PWA service worker registration + Android/iOS home-screen install banner
+ * - Dynamic exam catalog + cache-busted JSON exam loading
+ * - Personalized greeting, rotating daily notes, smart 2-pill countdown, Break Corner modal
+ * - Retry My Mistakes (scans Google Sheets + localStorage; graduates questions once answered right)
+ * - Revision Vault (star tricky facts during review + Practice Starred mode)
+ * - Option Strike-Through, Confidence Tagging (Sure / 50-50 / Guess), Score-Aware Reactions + Confetti
+ * - PWA service worker registration + iPhone/Android Home Screen install prompt
  */
 (function () {
   const { escapeHtml, formatClock, formatDurationHuman, isWebhookConfigured } = window.AppUtils;
   const CFG = window.APP_CONFIG || {};
+  const PH = window.PersonalHub;
   const PWA_DISMISS_KEY = "preppulse_pwa_dismissed";
 
   const CONFIDENCE_LABELS = {
@@ -21,20 +21,28 @@
   };
 
   const state = {
+    personalCfg: null,
+    noteOffset: 0,
     catalog: [],
     selectedCatalogItem: null,
     examData: null,
+    questionBank: new Map(), // "examId::id" & "id" -> { ...question, _examId }
+    pendingMistakes: [],
+    remoteQuestionsCache: null,
+
     mode: "full", // "full" | "topic"
     fullQuestionCount: 10,
-    topicCounts: new Map(), // topic -> selected count
+    topicCounts: new Map(),
 
     // Active test runtime
+    sessionExam: null,
+    sessionModeLabel: "",
     activeQuestions: [],
     currentIndex: 0,
     answers: [],
     marked: [],
-    confidence: [], // "sure" | "50-50" | "guess" | ""
-    eliminated: [], // Array<Set<number>>
+    confidence: [],
+    eliminated: [],
     visited: [],
     timeSpentMs: [],
     activeQuestionStartedAt: null,
@@ -48,7 +56,8 @@
     lastPayload: null,
     reviewFilter: "all",
 
-    // PWA install prompt
+    // Modals & PWA
+    breakModalCtrl: null,
     deferredInstallPrompt: null
   };
 
@@ -63,6 +72,19 @@
     lobbyView: document.getElementById("lobbyView"),
     quizView: document.getElementById("quizView"),
     reviewView: document.getElementById("reviewView"),
+    signatureFooter: document.getElementById("signatureFooter"),
+
+    greetingText: document.getElementById("greetingText"),
+    dailyNoteText: document.getElementById("dailyNoteText"),
+    nextNoteBtn: document.getElementById("nextNoteBtn"),
+    openBreakModalBtn: document.getElementById("openBreakModalBtn"),
+    countdownRow: document.getElementById("countdownRow"),
+
+    retryMistakesBtn: document.getElementById("retryMistakesBtn"),
+    retryMistakesCount: document.getElementById("retryMistakesCount"),
+    retryMistakesSub: document.getElementById("retryMistakesSub"),
+    openVaultBtn: document.getElementById("openVaultBtn"),
+    vaultCountBadge: document.getElementById("vaultCountBadge"),
 
     lobbyExamTitle: document.getElementById("lobbyExamTitle"),
     examSwitcherGrid: document.getElementById("examSwitcherGrid"),
@@ -122,6 +144,7 @@
     reviewExamTitle: document.getElementById("reviewExamTitle"),
     reviewFinalScore: document.getElementById("reviewFinalScore"),
     reviewMaxScore: document.getElementById("reviewMaxScore"),
+    resultReactionBox: document.getElementById("resultReactionBox"),
     resCorrect: document.getElementById("resCorrect"),
     resIncorrect: document.getElementById("resIncorrect"),
     resUnanswered: document.getElementById("resUnanswered"),
@@ -131,7 +154,24 @@
     retrySyncBtn: document.getElementById("retrySyncBtn"),
     retakeBtn: document.getElementById("retakeBtn"),
     reviewFilterTabs: document.getElementById("reviewFilterTabs"),
-    reviewList: document.getElementById("reviewList")
+    reviewList: document.getElementById("reviewList"),
+
+    breakModal: document.getElementById("breakModal"),
+    closeBreakModal: document.getElementById("closeBreakModal"),
+    breakPrevBtn: document.getElementById("breakPrevBtn"),
+    breakNextBtn: document.getElementById("breakNextBtn"),
+    breakShuffleBtn: document.getElementById("breakShuffleBtn"),
+    breakImg: document.getElementById("breakImg"),
+    breakFallback: document.getElementById("breakFallback"),
+    breakCaption: document.getElementById("breakCaption"),
+    breakCounter: document.getElementById("breakCounter"),
+
+    vaultModal: document.getElementById("vaultModal"),
+    closeVaultModal: document.getElementById("closeVaultModal"),
+    vaultTopicFilter: document.getElementById("vaultTopicFilter"),
+    practiceVaultBtn: document.getElementById("practiceVaultBtn"),
+    vaultList: document.getElementById("vaultList"),
+    vaultCountLabel: document.getElementById("vaultCountLabel")
   };
 
   function cacheBustUrl(url) {
@@ -145,9 +185,7 @@
   function initPwa() {
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {
-          // Ignore registration issues on file:// or unsupported hosts
-        });
+        navigator.serviceWorker.register("./sw.js").catch(() => { });
       });
     }
 
@@ -162,7 +200,7 @@
       e.preventDefault();
       state.deferredInstallPrompt = e;
       els.pwaInstallText.textContent =
-        "Install PrepPulse on your home screen for full-screen, distraction-free mock tests.";
+        "Install Sahithi's IAS Prep on your Home Screen for full-screen, distraction-free mocks.";
       els.pwaInstallActionBtn.classList.remove("hidden");
       els.pwaInstallBanner.classList.remove("hidden");
     });
@@ -177,20 +215,193 @@
     const isSafari = /safari/i.test(ua) && !/crios|fxios|edgios/i.test(ua);
     if (isIos && isSafari) {
       els.pwaInstallText.innerHTML =
-        'Install for full-screen focus: tap <strong>Share</strong> &rarr; <strong>Add to Home Screen</strong>.';
+        'Add to iPhone Home Screen: tap <strong>Share</strong> &rarr; <strong>Add to Home Screen</strong>.';
       els.pwaInstallActionBtn.classList.add("hidden");
       els.pwaInstallBanner.classList.remove("hidden");
     }
   }
 
+  // =========================================================================
+  // Personalization, Question Bank & Mistake Scanning
+  // =========================================================================
+  async function initPersonal() {
+    if (!PH) return;
+    state.personalCfg = await PH.load();
+
+    els.greetingText.textContent = PH.getTimeGreeting(state.personalCfg.userName);
+    els.dailyNoteText.textContent = PH.getDailyNote(state.personalCfg, 0);
+    PH.renderCountdowns(els.countdownRow, state.personalCfg);
+    PH.renderFooter(els.signatureFooter, state.personalCfg);
+
+    state.breakModalCtrl = PH.bindBreakModal({
+      modalEl: els.breakModal,
+      closeBtn: els.closeBreakModal,
+      prevBtn: els.breakPrevBtn,
+      nextBtn: els.breakNextBtn,
+      shuffleBtn: els.breakShuffleBtn,
+      imgEl: els.breakImg,
+      fallbackEl: els.breakFallback,
+      captionEl: els.breakCaption,
+      counterEl: els.breakCounter
+    });
+
+    updateVaultBadge();
+  }
+
+  function updateVaultBadge() {
+    if (!PH || !els.vaultCountBadge) return;
+    els.vaultCountBadge.textContent = String(PH.getVault().length);
+  }
+
+  async function indexAllQuestionBanks() {
+    const files = new Set([CFG.DEFAULT_EXAM_FILE || "exam.json"]);
+    state.catalog.forEach((item) => {
+      if (item && item.file) files.add(item.file);
+    });
+
+    await Promise.all(
+      Array.from(files).map(async (file) => {
+        try {
+          const res = await fetch(cacheBustUrl(file), { cache: "no-store" });
+          if (!res.ok) return;
+          const data = await res.json();
+          const exId = data.examId || "";
+          (data.questions || []).forEach((q) => {
+            if (!q || !q.id) return;
+            const entry = { ...q, _examId: exId };
+            if (exId) state.questionBank.set(`${exId}::${q.id}`, entry);
+            if (!state.questionBank.has(q.id)) state.questionBank.set(q.id, entry);
+          });
+        } catch (_) { }
+      })
+    );
+  }
+
+  function getLocalQuestionEvents() {
+    const events = [];
+    try {
+      const key = CFG.LOCAL_STORAGE_KEY || "preppulse_attempts_v1";
+      const attempts = JSON.parse(localStorage.getItem(key) || "[]");
+      for (const a of attempts) {
+        const ts = new Date(a.examDate).getTime() || 0;
+        for (const q of a.questionLog || []) {
+          const isUnanswered = q.status === "unanswered" || q.selectedAnswerIndex === null || q.selectedAnswerIndex === undefined;
+          events.push({
+            ts,
+            examId: String(a.examId || ""),
+            questionId: String(q.questionId || ""),
+            isCorrect: Boolean(q.isCorrect),
+            isIncorrect: !isUnanswered && !q.isCorrect,
+            snapshot: q._snapshot || null,
+            topic: q.topic || "General",
+            subTopic: q.subTopic || "",
+            correctAnswerIndex: q.correctAnswerIndex
+          });
+        }
+      }
+    } catch (_) { }
+    return events;
+  }
+
+  async function fetchRemoteQuestionEvents() {
+    if (!isWebhookConfigured()) return [];
+    try {
+      const res = await fetch(CFG.APPS_SCRIPT_URL, { cache: "no-store" });
+      if (!res.ok) return [];
+      const json = await res.json();
+      if (!Array.isArray(json.questions)) return [];
+      const events = json.questions.map((q) => {
+        const sel = q.selectedAnswerIndex === "" || q.selectedAnswerIndex === null || q.selectedAnswerIndex === undefined
+          ? null
+          : Number(q.selectedAnswerIndex);
+        const isCorrect = q.isCorrect === true || String(q.isCorrect).toLowerCase() === "true";
+        return {
+          ts: new Date(q.examDate).getTime() || 0,
+          examId: String(q.examId || ""),
+          questionId: String(q.questionId || ""),
+          isCorrect,
+          isIncorrect: sel !== null && !isCorrect,
+          snapshot: null,
+          topic: String(q.topic || "General"),
+          subTopic: String(q.subTopic || ""),
+          correctAnswerIndex: Number(q.correctAnswerIndex)
+        };
+      });
+      state.remoteQuestionsCache = events;
+      return events;
+    } catch (_) {
+      return state.remoteQuestionsCache || [];
+    }
+  }
+
+  function computePendingMistakes(remoteEvents) {
+    const allEvents = [
+      ...(Array.isArray(remoteEvents) ? remoteEvents : (state.remoteQuestionsCache || [])),
+      ...getLocalQuestionEvents()
+    ].sort((a, b) => a.ts - b.ts);
+
+    // Track latest answered outcome per questionId (answering correctly later graduates it!)
+    const latestByQid = new Map();
+    for (const ev of allEvents) {
+      if (!ev.questionId) continue;
+      if (!ev.isCorrect && !ev.isIncorrect) continue;
+      latestByQid.set(ev.questionId, ev);
+    }
+
+    const mistakes = [];
+    for (const ev of latestByQid.values()) {
+      if (!ev.isIncorrect) continue;
+      const bankQ =
+        state.questionBank.get(`${ev.examId}::${ev.questionId}`) ||
+        state.questionBank.get(ev.questionId);
+
+      if (bankQ) {
+        mistakes.push(bankQ);
+      } else if (ev.snapshot && ev.snapshot.text && Array.isArray(ev.snapshot.options)) {
+        mistakes.push({
+          id: ev.questionId,
+          topic: ev.topic,
+          subTopic: ev.subTopic,
+          text: ev.snapshot.text,
+          options: ev.snapshot.options,
+          correctAnswerIndex: ev.correctAnswerIndex,
+          explanation: ev.snapshot.explanation || "",
+          _examId: ev.examId
+        });
+      }
+    }
+
+    state.pendingMistakes = mistakes;
+    renderMistakeCard();
+  }
+
+  function renderMistakeCard() {
+    const count = state.pendingMistakes.length;
+    els.retryMistakesCount.textContent = String(count);
+    els.retryMistakesBtn.disabled = count === 0;
+    els.retryMistakesSub.textContent =
+      count > 0
+        ? `Re-test ${count} past wrong question${count === 1 ? "" : "s"} until mastered`
+        : "No pending mistakes — clean slate!";
+  }
+
   async function init() {
     initPwa();
     bindEvents();
+    const personalPromise = initPersonal();
     try {
       await loadCatalog();
       const firstFile = (state.catalog[0] && state.catalog[0].file) || CFG.DEFAULT_EXAM_FILE || "exam.json";
-      await loadExamFile(firstFile, state.catalog[0] || null);
+      await Promise.all([
+        personalPromise,
+        loadExamFile(firstFile, state.catalog[0] || null),
+        indexAllQuestionBanks()
+      ]);
       showView("lobby");
+
+      // Compute mistakes immediately from localStorage, then merge Google Sheets in background
+      computePendingMistakes([]);
+      fetchRemoteQuestionEvents().then((remoteEvents) => computePendingMistakes(remoteEvents));
     } catch (err) {
       els.loadingStatus.innerHTML = `Could not load exam data. If opening locally, start a local server (e.g. <code>python -m http.server</code>) instead of <code>file://</code>. <br><small>${escapeHtml(err.message)}</small>`;
     }
@@ -206,9 +417,7 @@
         state.catalog = data.exams;
         return;
       }
-    } catch (_) {
-      // Fallback to exam.json
-    }
+    } catch (_) { }
     state.catalog = [
       {
         examId: "default-exam",
@@ -233,6 +442,14 @@
     state.selectedCatalogItem = catalogItem;
     state.mode = "full";
     state.fullQuestionCount = data.questions.length;
+
+    const exId = data.examId || "";
+    data.questions.forEach((q) => {
+      if (!q || !q.id) return;
+      const entry = { ...q, _examId: exId };
+      if (exId) state.questionBank.set(`${exId}::${q.id}`, entry);
+      if (!state.questionBank.has(q.id)) state.questionBank.set(q.id, entry);
+    });
 
     state.topicCounts = new Map();
     for (const { topic, count } of getTopicsList(data.questions)) {
@@ -260,17 +477,17 @@
   }
 
   function getMarkingRules(exam) {
-    const pos = typeof exam.positiveMarks === "number" ? exam.positiveMarks : 2;
-    const neg = typeof exam.negativeMarks === "number" ? exam.negativeMarks : 0.66;
+    const pos = exam && typeof exam.positiveMarks === "number" ? exam.positiveMarks : 2;
+    const neg = exam && typeof exam.negativeMarks === "number" ? exam.negativeMarks : 0.66;
     return { pos, neg };
   }
 
   function getSecondsPerQuestion(exam) {
-    if (typeof exam.secondsPerQuestion === "number" && exam.secondsPerQuestion > 0) {
+    if (exam && typeof exam.secondsPerQuestion === "number" && exam.secondsPerQuestion > 0) {
       return exam.secondsPerQuestion;
     }
-    const totalQ = Math.max(1, exam.questions.length);
-    const mins = Number(exam.timeLimitMinutes) || 15;
+    const totalQ = Math.max(1, (exam && exam.questions && exam.questions.length) || 10);
+    const mins = (exam && Number(exam.timeLimitMinutes)) || 15;
     return Math.round((mins * 60) / totalQ);
   }
 
@@ -306,7 +523,6 @@
     const totalAvail = exam.questions.length;
     els.lobbyExamTitle.textContent = exam.title || "Mock Test";
 
-    // Exam switcher
     els.examSwitcherGrid.innerHTML = state.catalog
       .map((item, idx) => {
         const isSelected = state.selectedCatalogItem
@@ -325,13 +541,11 @@
       })
       .join("");
 
-    // Mode tabs
     els.modeFullBtn.classList.toggle("active", state.mode === "full");
     els.modeTopicBtn.classList.toggle("active", state.mode === "topic");
     els.fullModeWrap.classList.toggle("hidden", state.mode !== "full");
     els.topicSelectorWrap.classList.toggle("hidden", state.mode !== "topic");
 
-    // Full mock controls
     els.fullAvailHint.textContent = `Randomized from ${totalAvail} available question${totalAvail === 1 ? "" : "s"}`;
     els.fullCountInput.max = String(totalAvail);
     els.fullCountInput.value = String(state.fullQuestionCount);
@@ -348,7 +562,6 @@
       })
       .join("");
 
-    // Topic-wise per-topic steppers
     const topics = getTopicsList(exam.questions);
     els.topicAllocGrid.innerHTML = topics
       .map(({ topic, count }) => {
@@ -370,6 +583,8 @@
       .join("");
 
     updateLobbySummary();
+    updateVaultBadge();
+    renderMistakeCard();
   }
 
   function updateLobbySummary() {
@@ -398,12 +613,85 @@
   }
 
   // =========================================================================
+  // Revision Vault Modal
+  // =========================================================================
+  function openVaultModal() {
+    if (!PH) return;
+    populateVaultTopics();
+    renderVaultList();
+    els.vaultModal.classList.remove("hidden");
+  }
+
+  function populateVaultTopics() {
+    const items = PH.getVault();
+    const prev = els.vaultTopicFilter.value;
+    const topics = Array.from(new Set(items.map((x) => x.topic || "General"))).sort();
+    els.vaultTopicFilter.innerHTML =
+      `<option value="all">All Topics (${items.length})</option>` +
+      topics.map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");
+    if (topics.includes(prev)) els.vaultTopicFilter.value = prev;
+  }
+
+  function getFilteredVaultItems() {
+    const items = PH ? PH.getVault() : [];
+    const topic = els.vaultTopicFilter.value;
+    return topic === "all" ? items : items.filter((x) => (x.topic || "General") === topic);
+  }
+
+  function renderVaultList() {
+    const allItems = PH ? PH.getVault() : [];
+    const filtered = getFilteredVaultItems();
+    els.vaultCountLabel.textContent = `${allItems.length} starred question${allItems.length === 1 ? "" : "s"}`;
+    els.practiceVaultBtn.disabled = filtered.length === 0;
+    els.practiceVaultBtn.textContent =
+      filtered.length > 0 ? `Practice Starred (${filtered.length})` : "Practice Starred";
+
+    if (!filtered.length) {
+      els.vaultList.innerHTML = `
+        <div class="empty-state" style="padding:28px 12px;">
+          No starred questions yet. Tap <strong>&#9733; Save</strong> on any question during test review or dashboard history to build your revision vault.
+        </div>
+      `;
+      return;
+    }
+
+    const letters = ["A", "B", "C", "D"];
+    els.vaultList.innerHTML = filtered
+      .map((item) => {
+        const correctOpt =
+          Array.isArray(item.options) && item.options[item.correctAnswerIndex] !== undefined
+            ? `${letters[item.correctAnswerIndex] || ""}. ${item.options[item.correctAnswerIndex]}`
+            : "";
+
+        return `
+          <div class="modal-review-card">
+            <div class="question-header" style="margin-bottom:0;">
+              <div class="question-tags">
+                <span class="badge badge-primary">${escapeHtml(item.topic || "General")}</span>
+                ${item.subTopic ? `<span class="badge badge-neutral">${escapeHtml(item.subTopic)}</span>` : ""}
+                <span class="dev-id-badge">ID: ${escapeHtml(item.questionId)}</span>
+              </div>
+              <button type="button" class="star-btn is-starred" data-vault-remove="${escapeHtml(item.key)}" aria-label="Remove from Revision Vault">
+                &#9733; Saved
+              </button>
+            </div>
+            <div style="font-weight:600;line-height:1.55;">${escapeHtml(item.text)}</div>
+            ${correctOpt ? `<div class="review-opt is-correct"><span><strong>Answer:</strong> ${escapeHtml(correctOpt)}</span></div>` : ""}
+            ${item.explanation ? `<div class="explanation-box"><strong>Explanation:</strong> ${escapeHtml(item.explanation)}</div>` : ""}
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  // =========================================================================
   // Quiz Lifecycle & Hidden Stopwatch
   // =========================================================================
-  function startQuiz() {
-    const questions = buildSessionQuestions();
+  function startSession(questions, sessionExam, modeLabel) {
     if (!questions.length) return;
 
+    state.sessionExam = sessionExam;
+    state.sessionModeLabel = modeLabel;
     state.activeQuestions = questions;
     state.currentIndex = 0;
     state.answers = new Array(questions.length).fill(null);
@@ -414,24 +702,74 @@
     state.timeSpentMs = new Array(questions.length).fill(0);
     state.submitted = false;
 
-    const secPerQ = getSecondsPerQuestion(state.examData);
+    const secPerQ = getSecondsPerQuestion(sessionExam);
     state.totalBudgetSeconds = questions.length * secPerQ;
     state.remainingSeconds = state.totalBudgetSeconds;
     state.testStartedAt = Date.now();
     state.activeQuestionStartedAt = Date.now();
     state.visited[0] = true;
 
-    const chosenTopics = getTopicsList(questions).map((t) => t.topic);
-    const modeSuffix =
-      state.mode === "topic"
-        ? ` • ${chosenTopics.join(", ")} (${questions.length}Q)`
-        : ` (${questions.length}Q)`;
-    els.quizHeaderTitle.textContent = `${state.examData.title}${modeSuffix}`;
+    els.quizHeaderTitle.textContent = `${sessionExam.title} • ${modeLabel}`;
 
     showView("quiz");
     renderQuestion();
     renderPalette();
     startTimer();
+  }
+
+  function startQuiz() {
+    const questions = buildSessionQuestions();
+    if (!questions.length) return;
+
+    const chosenTopics = getTopicsList(questions).map((t) => `${t.topic}:${t.count}`);
+    const modeLabel =
+      state.mode === "topic"
+        ? `Topic (${chosenTopics.join(", ")})`
+        : `Mock (${questions.length}Q)`;
+
+    startSession(questions, state.examData, modeLabel);
+  }
+
+  function startMistakesQuiz() {
+    if (!state.pendingMistakes.length) return;
+    const questions = shuffleCopy(state.pendingMistakes);
+    const meta = {
+      examId: "mistake-revision",
+      category: "Mistake Revision",
+      title: "Retry My Mistakes",
+      positiveMarks: 2,
+      negativeMarks: 0.66,
+      secondsPerQuestion: 72
+    };
+    startSession(questions, meta, `Mistake Retry (${questions.length}Q)`);
+  }
+
+  function startVaultQuiz() {
+    const filtered = getFilteredVaultItems();
+    if (!filtered.length) return;
+    els.vaultModal.classList.add("hidden");
+
+    const questions = shuffleCopy(
+      filtered.map((item) => ({
+        id: item.questionId,
+        topic: item.topic || "General",
+        subTopic: item.subTopic || "",
+        text: item.text,
+        options: item.options,
+        correctAnswerIndex: item.correctAnswerIndex,
+        explanation: item.explanation || ""
+      }))
+    );
+
+    const meta = {
+      examId: "revision-vault",
+      category: "Revision Vault",
+      title: "Starred Revision Quiz",
+      positiveMarks: 2,
+      negativeMarks: 0.66,
+      secondsPerQuestion: 72
+    };
+    startSession(questions, meta, `Vault (${questions.length}Q)`);
   }
 
   function commitActiveQuestionTime() {
@@ -482,7 +820,6 @@
       elimSet.delete(optIdx);
     } else {
       elimSet.add(optIdx);
-      // Deselect if the user strikes out their currently chosen option
       if (state.answers[state.currentIndex] === optIdx) {
         state.answers[state.currentIndex] = null;
       }
@@ -512,7 +849,6 @@
     els.quizProgressText.textContent = `Question ${state.currentIndex + 1} of ${total} (Randomized)`;
     els.progressFill.style.width = `${((state.currentIndex + 1) / total) * 100}%`;
 
-    // Sequential user-facing number + subtle developer Question ID
     els.qNumberLabel.textContent = `#${state.currentIndex + 1}`;
     els.qTopicBadge.textContent = q.topic || "General";
     els.qSubTopicBadge.textContent = q.subTopic || "Concept";
@@ -548,7 +884,7 @@
               data-elim-idx="${idx}"
               aria-label="${isEliminated ? `Restore option ${letter}` : `Strike through option ${letter}`}"
               aria-pressed="${isEliminated}"
-              title="${isEliminated ? "Restore option" : "Strike through option (or right-click)"}"
+              title="${isEliminated ? "Restore option" : "Strike through option"}"
             >&times;</button>
           </div>
         `;
@@ -601,7 +937,7 @@
   }
 
   // =========================================================================
-  // Scoring, Review & Webhook Submission
+  // Scoring, Review, Reactions & Webhook Submission
   // =========================================================================
   function finalizeQuiz(isTimeout) {
     if (state.submitted) return;
@@ -611,7 +947,8 @@
     closeConfirmModal();
     toggleMobilePalette(false);
 
-    const { pos, neg } = getMarkingRules(state.examData);
+    const activeExam = state.sessionExam || state.examData;
+    const { pos, neg } = getMarkingRules(activeExam);
     let correctCount = 0;
     let incorrectCount = 0;
     let unansweredCount = 0;
@@ -645,7 +982,6 @@
         markedForReview: Boolean(state.marked[idx]),
         timeSpentSeconds,
         confidence: state.confidence[idx] || "",
-        // Snapshot stored locally for offline history Q&A view (stripped before Apps Script POST)
         _snapshot: {
           text: q.text,
           options: q.options,
@@ -659,19 +995,14 @@
     const maxScore = Number((state.activeQuestions.length * pos).toFixed(2));
     const totalTimeSeconds = Math.max(1, Math.round((Date.now() - state.testStartedAt) / 1000));
     const examDate = new Date().toISOString();
-    const attemptId = `${state.examData.examId || "exam"}_${Date.now()}`;
-
-    const modeLabel =
-      state.mode === "topic"
-        ? `Topic (${getTopicsList(state.activeQuestions).map((t) => `${t.topic}:${t.count}`).join(", ")})`
-        : `Mock (${state.activeQuestions.length}Q)`;
+    const attemptId = `${activeExam.examId || "exam"}_${Date.now()}`;
 
     const localPayload = {
       attemptId,
-      examId: state.examData.examId || "upsc-exam",
-      examTitle: state.examData.title || "Mock Test",
-      category: state.examData.category || (state.selectedCatalogItem && state.selectedCatalogItem.category) || "UPSC Prelims",
-      mode: modeLabel,
+      examId: activeExam.examId || "upsc-exam",
+      examTitle: activeExam.title || "Mock Test",
+      category: activeExam.category || (state.selectedCatalogItem && state.selectedCatalogItem.category) || "UPSC Prelims",
+      mode: state.sessionModeLabel || `Mock (${state.activeQuestions.length}Q)`,
       examDate,
       totalTimeSeconds,
       finalScore,
@@ -686,7 +1017,6 @@
       questionLog
     };
 
-    // Clean network payload without bulky _snapshot objects
     const networkPayload = {
       ...localPayload,
       questionLog: questionLog.map(({ _snapshot, ...rest }) => rest)
@@ -694,6 +1024,7 @@
 
     state.lastPayload = { localPayload, networkPayload };
     saveAttemptLocally(localPayload);
+    computePendingMistakes(state.remoteQuestionsCache || []);
     renderReview(localPayload);
     showView("review");
     postAttemptToWebhook(networkPayload);
@@ -705,9 +1036,7 @@
       const existing = JSON.parse(localStorage.getItem(key) || "[]");
       existing.push(payload);
       localStorage.setItem(key, JSON.stringify(existing.slice(-100)));
-    } catch (_) {
-      // Ignore storage quota errors
-    }
+    } catch (_) { }
   }
 
   async function postAttemptToWebhook(payload) {
@@ -755,6 +1084,36 @@
     els.resAccuracy.textContent = `${accuracy}%`;
     els.resTotalTime.textContent = formatDurationHuman(payload.totalTimeSeconds);
 
+    // Score-aware personalized reaction + confetti on cutoff clear
+    if (PH && els.resultReactionBox) {
+      const scorePct = payload.maxScore > 0 ? (payload.finalScore / payload.maxScore) * 100 : 0;
+      const isCsat = /csat/i.test(`${payload.examId} ${payload.examTitle} ${payload.category}`);
+      let fiftyAttempted = 0;
+      let fiftyNet = 0;
+      for (const q of payload.questionLog || []) {
+        if (q.confidence === "50-50" && q.status !== "unanswered") {
+          fiftyAttempted += 1;
+          fiftyNet += q.isCorrect ? payload.positiveMarks : -payload.negativeMarks;
+        }
+      }
+      const reaction = PH.getScoreReaction({
+        scorePct,
+        isCsat,
+        fiftyNet,
+        fiftyAttempted,
+        accuracy,
+        userName: state.personalCfg && state.personalCfg.userName
+      });
+      els.resultReactionBox.className = `reaction-box reaction-${reaction.tone}`;
+      els.resultReactionBox.innerHTML = `
+        <div class="reaction-headline">${escapeHtml(reaction.headline)}</div>
+        <div class="reaction-msg">${escapeHtml(reaction.message)}</div>
+      `;
+      if (reaction.confetti) {
+        setTimeout(() => PH.launchConfetti(), 220);
+      }
+    }
+
     state.reviewFilter = "all";
     updateReviewFilterTabs();
     renderReviewQuestions();
@@ -768,7 +1127,10 @@
 
   function renderReviewQuestions() {
     const letters = ["A", "B", "C", "D"];
-    const log = state.lastPayload ? state.lastPayload.localPayload.questionLog : [];
+    const payload = state.lastPayload ? state.lastPayload.localPayload : null;
+    const log = payload ? payload.questionLog : [];
+    const activeExam = state.sessionExam || state.examData;
+    const { pos, neg } = getMarkingRules(activeExam);
 
     const filtered = state.activeQuestions
       .map((q, idx) => ({ q, entry: log[idx], idx }))
@@ -785,7 +1147,6 @@
 
     els.reviewList.innerHTML = filtered
       .map(({ q, entry, idx }) => {
-        const { pos, neg } = getMarkingRules(state.examData);
         let statusBadge = `<span class="badge badge-neutral">Unanswered (0)</span>`;
         if (entry.status === "correct") {
           statusBadge = `<span class="badge badge-success">Correct (+${pos})</span>`;
@@ -797,6 +1158,8 @@
         const confBadge = confLabel
           ? `<span class="badge badge-conf badge-conf-${escapeHtml(entry.confidence)}">${escapeHtml(confLabel)}</span>`
           : "";
+
+        const starred = PH ? PH.isStarred(activeExam.examId, entry.questionId) : false;
 
         const optionsHtml = q.options
           .map((opt, oIdx) => {
@@ -832,6 +1195,13 @@
                 ${confBadge}
               </div>
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <button
+                  type="button"
+                  class="star-btn ${starred ? "is-starred" : ""}"
+                  data-star-idx="${idx}"
+                  aria-pressed="${starred}"
+                  title="${starred ? "Remove from Revision Vault" : "Save to Revision Vault"}"
+                >${starred ? "&#9733; Saved" : "&#9734; Save"}</button>
                 <span class="badge badge-neutral mono">${entry.timeSpentSeconds}s spent</span>
                 ${statusBadge}
               </div>
@@ -852,6 +1222,9 @@
     els.lobbyView.classList.toggle("hidden", name !== "lobby");
     els.quizView.classList.toggle("hidden", name !== "quiz");
     els.reviewView.classList.toggle("hidden", name !== "review");
+    if (els.signatureFooter) {
+      els.signatureFooter.classList.toggle("hidden", name === "quiz" || name === "loading");
+    }
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -876,6 +1249,59 @@
       });
     }
 
+    if (els.nextNoteBtn) {
+      els.nextNoteBtn.addEventListener("click", () => {
+        if (!PH) return;
+        state.noteOffset += 1;
+        els.dailyNoteText.textContent = PH.getDailyNote(state.personalCfg, state.noteOffset);
+      });
+    }
+
+    if (els.openBreakModalBtn) {
+      els.openBreakModalBtn.addEventListener("click", () => {
+        if (state.breakModalCtrl) state.breakModalCtrl.open(state.personalCfg);
+      });
+    }
+
+    if (els.retryMistakesBtn) {
+      els.retryMistakesBtn.addEventListener("click", startMistakesQuiz);
+    }
+
+    if (els.openVaultBtn) {
+      els.openVaultBtn.addEventListener("click", openVaultModal);
+    }
+
+    if (els.closeVaultModal) {
+      els.closeVaultModal.addEventListener("click", () => els.vaultModal.classList.add("hidden"));
+    }
+
+    if (els.vaultModal) {
+      els.vaultModal.addEventListener("click", (e) => {
+        if (e.target === els.vaultModal) els.vaultModal.classList.add("hidden");
+      });
+    }
+
+    if (els.vaultTopicFilter) {
+      els.vaultTopicFilter.addEventListener("change", renderVaultList);
+    }
+
+    if (els.practiceVaultBtn) {
+      els.practiceVaultBtn.addEventListener("click", startVaultQuiz);
+    }
+
+    if (els.vaultList) {
+      els.vaultList.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-vault-remove]");
+        if (!btn || !PH) return;
+        PH.removeStar(btn.dataset.vaultRemove);
+        populateVaultTopics();
+        renderVaultList();
+        updateVaultBadge();
+      });
+    }
+
+    window.addEventListener("vaultchange", updateVaultBadge);
+
     els.examSwitcherGrid.addEventListener("click", async (e) => {
       const btn = e.target.closest("[data-catalog-idx]");
       if (!btn) return;
@@ -895,7 +1321,6 @@
       });
     });
 
-    // Full Mock question count controls
     els.fullPresetPills.addEventListener("click", (e) => {
       const pill = e.target.closest("[data-full-preset]");
       if (!pill || !state.examData) return;
@@ -923,7 +1348,6 @@
       renderLobby();
     });
 
-    // Topic-Wise per-topic count controls
     els.topicAllocGrid.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-topic-delta]");
       if (!btn || !state.examData) return;
@@ -964,7 +1388,6 @@
 
     els.startExamBtn.addEventListener("click", startQuiz);
 
-    // Option selection & Strike-Through button
     els.optionsList.addEventListener("click", (e) => {
       const elimBtn = e.target.closest("[data-elim-idx]");
       if (elimBtn) {
@@ -977,7 +1400,6 @@
       selectOption(Number(optBtn.dataset.optIdx));
     });
 
-    // Desktop right-click strike-through
     els.optionsList.addEventListener("contextmenu", (e) => {
       const row = e.target.closest("[data-row-idx]");
       if (!row) return;
@@ -985,7 +1407,6 @@
       toggleEliminateOption(Number(row.dataset.rowIdx));
     });
 
-    // Confidence toggle pills
     if (els.confidenceGroup) {
       els.confidenceGroup.addEventListener("click", (e) => {
         const pill = e.target.closest("[data-confidence]");
@@ -1052,7 +1473,29 @@
       renderReviewQuestions();
     });
 
-    // Keyboard shortcuts on desktop during active quiz
+    // Star / Bookmark toggle during post-test review
+    els.reviewList.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-star-idx]");
+      if (!btn || !PH) return;
+      const idx = Number(btn.dataset.starIdx);
+      const q = state.activeQuestions[idx];
+      const activeExam = state.sessionExam || state.examData;
+      if (!q) return;
+      const isNowStarred = PH.toggleStar({
+        examId: activeExam.examId || "upsc-exam",
+        questionId: q.id || `Q${idx + 1}`,
+        topic: q.topic || "General",
+        subTopic: q.subTopic || "",
+        text: q.text,
+        options: q.options,
+        correctAnswerIndex: q.correctAnswerIndex,
+        explanation: q.explanation || ""
+      });
+      btn.classList.toggle("is-starred", isNowStarred);
+      btn.setAttribute("aria-pressed", String(isNowStarred));
+      btn.innerHTML = isNowStarred ? "&#9733; Saved" : "&#9734; Save";
+    });
+
     document.addEventListener("keydown", (e) => {
       if (els.quizView.classList.contains("hidden") || !els.confirmModal.classList.contains("hidden")) {
         return;
