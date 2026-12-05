@@ -1,0 +1,155 @@
+/**
+ * Google Apps Script Backend for PrepPulse (UPSC & Govt Exam Mock App)
+ * -------------------------------------------------------------------
+ * Setup:
+ * 1. Create a blank Google Sheet.
+ * 2. Open Extensions -> Apps Script, delete any default code, and paste this file.
+ * 3. Click Deploy -> New deployment -> Web app:
+ *      - Execute as: Me
+ *      - Who has access: Anyone
+ * 4. Authorize and copy the Web App URL into config.js -> APPS_SCRIPT_URL.
+ */
+
+const EXAMS_SHEET_NAME = "Exams";
+const QUESTIONS_SHEET_NAME = "Questions";
+
+const EXAMS_HEADERS = [
+  "attemptId",
+  "examId",
+  "examTitle",
+  "category",
+  "mode",
+  "examDate",
+  "totalTimeSeconds",
+  "finalScore",
+  "totalQuestions"
+];
+
+const QUESTIONS_HEADERS = [
+  "attemptId",
+  "examId",
+  "examDate",
+  "questionId",
+  "topic",
+  "subTopic",
+  "selectedAnswerIndex",
+  "correctAnswerIndex",
+  "isCorrect",
+  "status",
+  "markedForReview",
+  "timeSpentSeconds"
+];
+
+function getOrCreateSheet(ss, name, headers) {
+  let sheet = ss.getSheetByName(name);
+  if (!sheet) {
+    sheet = ss.insertSheet(name);
+  }
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(headers);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function sheetToObjects(sheet) {
+  if (!sheet || sheet.getLastRow() < 2) return [];
+  const values = sheet.getDataRange().getValues();
+  const headers = values[0].map((h) => String(h).trim());
+  const rows = [];
+
+  for (let r = 1; r < values.length; r++) {
+    const row = values[r];
+    if (row.every((cell) => cell === "" || cell === null)) continue;
+    const obj = {};
+    for (let c = 0; c < headers.length; c++) {
+      obj[headers[c]] = row[c];
+    }
+    rows.push(obj);
+  }
+  return rows;
+}
+
+function jsonResponse(payload) {
+  return ContentService
+    .createTextOutput(JSON.stringify(payload))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+/**
+ * Receives quiz submission JSON via POST and appends rows to Exams & Questions tabs.
+ */
+function doPost(e) {
+  try {
+    const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : "{}";
+    const data = JSON.parse(raw);
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const examsSheet = getOrCreateSheet(ss, EXAMS_SHEET_NAME, EXAMS_HEADERS);
+    const questionsSheet = getOrCreateSheet(ss, QUESTIONS_SHEET_NAME, QUESTIONS_HEADERS);
+
+    const attemptId = data.attemptId || `${data.examId || "exam"}_${Date.now()}`;
+    const examDate = data.examDate || new Date().toISOString();
+
+    examsSheet.appendRow([
+      attemptId,
+      data.examId || "",
+      data.examTitle || data.examId || "",
+      data.category || "",
+      data.mode || "Full Mock",
+      examDate,
+      Number(data.totalTimeSeconds) || 0,
+      Number(data.finalScore) || 0,
+      Number(data.totalQuestions) || 0
+    ]);
+
+    const log = Array.isArray(data.questionLog) ? data.questionLog : [];
+    if (log.length > 0) {
+      const qRows = log.map((q) => [
+        attemptId,
+        data.examId || "",
+        examDate,
+        q.questionId || "",
+        q.topic || "General",
+        q.subTopic || "",
+        q.selectedAnswerIndex === null || q.selectedAnswerIndex === undefined ? "" : q.selectedAnswerIndex,
+        q.correctAnswerIndex !== undefined ? q.correctAnswerIndex : "",
+        Boolean(q.isCorrect),
+        q.status || "",
+        Boolean(q.markedForReview),
+        Number(q.timeSpentSeconds) || 0
+      ]);
+
+      questionsSheet
+        .getRange(questionsSheet.getLastRow() + 1, 1, qRows.length, QUESTIONS_HEADERS.length)
+        .setValues(qRows);
+    }
+
+    return jsonResponse({ status: "success", attemptId });
+  } catch (err) {
+    return jsonResponse({ status: "error", message: String(err) });
+  }
+}
+
+/**
+ * Returns both Exams and Questions tabs as JSON for dashboard.html.
+ */
+function doGet() {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const examsSheet = getOrCreateSheet(ss, EXAMS_SHEET_NAME, EXAMS_HEADERS);
+    const questionsSheet = getOrCreateSheet(ss, QUESTIONS_SHEET_NAME, QUESTIONS_HEADERS);
+
+    const exams = sheetToObjects(examsSheet);
+    const questions = sheetToObjects(questionsSheet);
+
+    return jsonResponse({
+      status: "success",
+      exams,
+      questions
+    });
+  } catch (err) {
+    return jsonResponse({ status: "error", message: String(err) });
+  }
+}
+

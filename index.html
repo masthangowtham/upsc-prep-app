@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PrepPulse — UPSC &amp; Govt Exam Mock Engine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="index.html" class="brand">
+        <div class="brand-mark">PP</div>
+        <div class="brand-text">
+          <span class="brand-name">PrepPulse</span>
+          <span class="brand-sub">UPSC &amp; Govt Exam Practice</span>
+        </div>
+      </a>
+      <nav class="topbar-actions" aria-label="Primary navigation">
+        <a href="index.html" class="nav-pill active">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>Mock Test</span>
+        </a>
+        <a href="dashboard.html" class="nav-pill">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+          <span class="hide-xs">Analytics</span>
+        </a>
+        <button id="themeToggle" class="icon-btn" type="button" aria-label="Toggle dark mode"></button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Loading / Error State -->
+    <section id="loadingView" class="lobby-wrap">
+      <div class="card hero-card">
+        <div class="hero-eyebrow">Loading Exam Engine</div>
+        <h1 class="hero-title">Fetching questions...</h1>
+        <p class="hero-desc" id="loadingStatus">Reading exam configuration and question bank.</p>
+      </div>
+    </section>
+
+    <!-- 1. Pre-Test Lobby (Exam Switcher + Topic-Wise Selector) -->
+    <section id="lobbyView" class="lobby-wrap hidden">
+      <div class="card hero-card">
+        <div class="hero-eyebrow">Daily Practice Engine</div>
+        <h1 class="hero-title" id="lobbyExamTitle">UPSC Prelims GS Paper 1</h1>
+        <p class="hero-desc">
+          Switch between exams or practice a single topic. Every attempt automatically tracks per-question time and logs your progress to your analytics dashboard.
+        </p>
+
+        <span class="section-label">1. Choose Exam / Goal</span>
+        <div id="examSwitcherGrid" class="exam-switcher-grid"></div>
+
+        <div class="mode-box">
+          <span class="section-label">2. Practice Mode &amp; Question Count</span>
+          <div class="segmented" role="tablist" aria-label="Test mode">
+            <button id="modeFullBtn" type="button" class="active" data-mode="full">Full Mock Test</button>
+            <button id="modeTopicBtn" type="button" data-mode="topic">Topic-Wise Practice</button>
+          </div>
+
+          <div id="fullModeWrap">
+            <div class="count-control-row">
+              <div>
+                <div style="font-weight:700;font-size:0.9rem;">Questions to Practice</div>
+                <div style="font-size:0.78rem;color:var(--text-muted);" id="fullAvailHint">Randomized from 10 available questions</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <div id="fullPresetPills" class="preset-pills"></div>
+                <div class="stepper">
+                  <button id="fullMinusBtn" class="stepper-btn" type="button" aria-label="Decrease question count">&minus;</button>
+                  <input id="fullCountInput" class="stepper-input" type="number" min="1" value="10" aria-label="Number of questions" />
+                  <button id="fullPlusBtn" class="stepper-btn" type="button" aria-label="Increase question count">+</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="topicSelectorWrap" class="hidden">
+            <div class="topic-alloc-head">
+              <span style="font-size:0.82rem;color:var(--text-secondary);">Choose how many randomized questions to practice from each topic:</span>
+              <div style="display:flex;gap:8px;">
+                <button id="selectAllTopicsBtn" class="btn btn-ghost" style="min-height:30px;padding:4px 10px;font-size:0.8rem;" type="button">Max All</button>
+                <button id="clearAllTopicsBtn" class="btn btn-ghost" style="min-height:30px;padding:4px 10px;font-size:0.8rem;" type="button">Reset 0</button>
+              </div>
+            </div>
+            <div class="topic-alloc-grid" id="topicAllocGrid"></div>
+          </div>
+        </div>
+
+        <div class="lobby-stats">
+          <div class="lobby-stat">
+            <div class="lobby-stat-val" id="lobbyQCount">10</div>
+            <div class="lobby-stat-lbl">Selected Questions</div>
+          </div>
+          <div class="lobby-stat">
+            <div class="lobby-stat-val" id="lobbyTimeLimit">12m 00s</div>
+            <div class="lobby-stat-lbl" id="lobbyPaceSub">72s / Q (Govt exam pace)</div>
+          </div>
+          <div class="lobby-stat">
+            <div class="lobby-stat-val" id="lobbyMarking">+2 / -0.66</div>
+            <div class="lobby-stat-lbl">Marking Scheme</div>
+          </div>
+        </div>
+
+        <div class="lobby-footer">
+          <span class="badge badge-neutral" id="lobbyTopicsSummary">Polity &bull; History</span>
+          <button id="startExamBtn" class="btn btn-primary" type="button">
+            Start Mock Test
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Active Quiz Engine -->
+    <section id="quizView" class="hidden">
+      <div class="quiz-topbar-bar">
+        <div class="quiz-meta">
+          <div class="quiz-title-sm" id="quizHeaderTitle">UPSC Prelims</div>
+          <div class="quiz-progress-text" id="quizProgressText">Question 1 of 10</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button id="mobilePaletteBtn" class="btn btn-secondary mobile-palette-btn" type="button">
+            Palette
+          </button>
+          <div id="timerDisplay" class="timer-pill" aria-live="polite">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+            <span id="timerText">15:00</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="progress-track" aria-hidden="true">
+        <div id="progressFill" class="progress-fill" style="width: 10%;"></div>
+      </div>
+
+      <div class="quiz-grid">
+        <article class="card question-card">
+          <div class="question-header">
+            <div class="question-tags">
+              <span class="question-num" id="qNumberLabel">#1</span>
+              <span class="badge badge-primary" id="qTopicBadge">Polity</span>
+              <span class="badge badge-neutral" id="qSubTopicBadge">SubTopic</span>
+              <span class="dev-id-badge" id="qDevIdBadge" title="Developer Question ID for easy edits">ID: UPSC-POL-001</span>
+            </div>
+            <button id="markReviewBtn" class="btn btn-review" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+              <span id="markReviewLabel">Mark for Review</span>
+            </button>
+          </div>
+
+          <p id="qText" class="question-text"></p>
+          <div id="optionsList" class="options-list" role="radiogroup" aria-label="Answer options"></div>
+
+          <div class="question-actions">
+            <div class="action-group">
+              <button id="prevBtn" class="btn btn-secondary" type="button">Previous</button>
+              <button id="clearBtn" class="btn btn-ghost" type="button">Clear</button>
+            </div>
+            <div class="action-group">
+              <button id="nextBtn" class="btn btn-primary" type="button">Next</button>
+              <button id="submitQuizBtn" class="btn btn-danger" type="button">Submit Test</button>
+            </div>
+          </div>
+        </article>
+
+        <div id="paletteBackdrop" class="palette-backdrop"></div>
+        <aside id="palettePanel" class="card palette-card" aria-label="Question palette">
+          <div class="palette-title">
+            <span>Question Palette</span>
+            <button id="closePaletteBtn" class="btn btn-ghost mobile-palette-btn" type="button">Close</button>
+          </div>
+          <div id="paletteGrid" class="palette-grid"></div>
+          <div class="palette-legend">
+            <div class="legend-item"><span class="legend-dot dot-unvisited"></span>Unanswered</div>
+            <div class="legend-item"><span class="legend-dot dot-answered"></span>Answered</div>
+            <div class="legend-item"><span class="legend-dot dot-marked"></span>Marked</div>
+            <div class="legend-item"><span class="legend-dot dot-current"></span>Current</div>
+          </div>
+          <button id="paletteSubmitBtn" class="btn btn-danger" style="width:100%;" type="button">
+            Finish &amp; Submit
+          </button>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 3. Immediate Review & Score Summary -->
+    <section id="reviewView" class="review-wrap hidden">
+      <div class="card result-banner">
+        <div class="result-top">
+          <div>
+            <span class="badge badge-primary" id="reviewExamBadge">UPSC Prelims</span>
+            <h1 class="hero-title" style="margin-top:8px;" id="reviewExamTitle">Exam Complete</h1>
+          </div>
+          <div class="score-hero">
+            <span class="score-big" id="reviewFinalScore">0.00</span>
+            <span class="score-max" id="reviewMaxScore">/ 20</span>
+          </div>
+        </div>
+
+        <div class="result-kpis">
+          <div class="mini-kpi">
+            <div class="mini-kpi-val" style="color:var(--success);" id="resCorrect">0</div>
+            <div class="mini-kpi-lbl">Correct</div>
+          </div>
+          <div class="mini-kpi">
+            <div class="mini-kpi-val" style="color:var(--danger);" id="resIncorrect">0</div>
+            <div class="mini-kpi-lbl">Incorrect</div>
+          </div>
+          <div class="mini-kpi">
+            <div class="mini-kpi-val" id="resUnanswered">0</div>
+            <div class="mini-kpi-lbl">Unanswered</div>
+          </div>
+          <div class="mini-kpi">
+            <div class="mini-kpi-val" id="resAccuracy">0%</div>
+            <div class="mini-kpi-lbl">Accuracy</div>
+          </div>
+          <div class="mini-kpi">
+            <div class="mini-kpi-val" id="resTotalTime">0s</div>
+            <div class="mini-kpi-lbl">Total Time</div>
+          </div>
+        </div>
+
+        <div class="sync-bar">
+          <div id="syncStatusText">Saving result...</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="retrySyncBtn" class="btn btn-secondary hidden" type="button">Retry Sync</button>
+            <button id="retakeBtn" class="btn btn-secondary" type="button">Take Another Test</button>
+            <a href="dashboard.html" class="btn btn-primary">Open Dashboard</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="filter-tabs" id="reviewFilterTabs">
+        <button class="filter-tab active" data-filter="all" type="button">All</button>
+        <button class="filter-tab" data-filter="incorrect" type="button">Incorrect</button>
+        <button class="filter-tab" data-filter="unanswered" type="button">Unanswered</button>
+        <button class="filter-tab" data-filter="correct" type="button">Correct</button>
+        <button class="filter-tab" data-filter="marked" type="button">Marked for Review</button>
+      </div>
+
+      <div id="reviewList" class="review-wrap" style="margin:0;"></div>
+    </section>
+  </main>
+
+  <!-- Submit Confirmation Modal -->
+  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal-card compact">
+      <div class="modal-head">
+        <h2 id="confirmModalTitle" class="modal-title">Submit Mock Test?</h2>
+      </div>
+      <p style="color:var(--text-secondary);margin-top:0;" id="confirmSummaryText"></p>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px;">
+        <button id="cancelSubmitBtn" class="btn btn-secondary" type="button">Keep Reviewing</button>
+        <button id="confirmSubmitBtn" class="btn btn-danger" type="button">Yes, Submit Now</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="theme.js"></script>
+  <script src="quiz.js"></script>
+</body>
+</html>
+

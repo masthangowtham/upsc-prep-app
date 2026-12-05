@@ -1,0 +1,153 @@
+{
+  "examId": "upsc-gs1-pyq-01",
+  "category": "UPSC Prelims",
+  "title": "UPSC Prelims GS Paper 1: Polity & History PYQs",
+  "timeLimitMinutes": 12,
+  "secondsPerQuestion": 72,
+  "paceLabel": "72s / Q (UPSC GS-I pace)",
+  "positiveMarks": 2,
+  "negativeMarks": 0.66,
+  "questions": [
+    {
+      "id": "UPSC-POL-001",
+      "topic": "Polity",
+      "subTopic": "Fundamental Rights & Amendments",
+      "text": "Which Constitutional Amendment Act deleted the Right to Property from the list of Fundamental Rights under Part III of the Constitution of India?",
+      "options": [
+        "42nd Amendment Act, 1976",
+        "44th Amendment Act, 1978",
+        "52nd Amendment Act, 1985",
+        "86th Amendment Act, 2002"
+      ],
+      "correctAnswerIndex": 1,
+      "explanation": "The 44th Constitutional Amendment Act, 1978 removed the Right to Property from Article 19(1)(f) and Article 31 in Part III, and placed it under Article 300A in Part XII as a legal/constitutional right."
+    },
+    {
+      "id": "UPSC-POL-002",
+      "topic": "Polity",
+      "subTopic": "Parliamentary System",
+      "text": "What is the foundational feature of the Parliamentary form of Government in India?",
+      "options": [
+        "Strict separation of powers between the legislature and the executive",
+        "The Executive is collectively responsible to the Lok Sabha",
+        "The President is directly elected by the people for a fixed term",
+        "Parliament is sovereign and completely immune from judicial review"
+      ],
+      "correctAnswerIndex": 1,
+      "explanation": "Under Article 75(3) of the Constitution, the Council of Ministers is collectively responsible to the House of the People (Lok Sabha), which is the core principle of India's parliamentary system."
+    },
+    {
+      "id": "UPSC-POL-003",
+      "topic": "Polity",
+      "subTopic": "Fundamental Rights",
+      "text": "Right to Privacy is protected as an intrinsic part of Right to Life and Personal Liberty. Which of the following in the Constitution of India correctly and appropriately implies this statement?",
+      "options": [
+        "Article 14 and the provisions under the 42nd Amendment to the Constitution",
+        "Article 17 and the Directive Principles of State Policy in Part IV",
+        "Article 21 and the freedoms guaranteed in Part III",
+        "Article 24 and the provisions under the 44th Amendment to the Constitution"
+      ],
+      "correctAnswerIndex": 2,
+      "explanation": "In Justice K.S. Puttaswamy (Retd.) vs Union of India (2017), a nine-judge bench of the Supreme Court unanimously held that the Right to Privacy is a fundamental right protected under Article 21 and the freedoms guaranteed in Part III."
+    },
+    {
+      "id": "UPSC-POL-004",
+      "topic": "Polity",
+      "subTopic": "Parliamentary Procedures",
+      "text": "Regarding a Money Bill under Article 110 of the Constitution of India, which of the following statements is NOT correct?",
+      "options": [
+        "It can be introduced only in the Lok Sabha with the prior recommendation of the President",
+        "The Speaker of the Lok Sabha certifies whether a Bill is a Money Bill or not",
+        "The Rajya Sabha cannot amend or reject a Money Bill and must return it within 14 days",
+        "In case of a disagreement between the two Houses on a Money Bill, the President summons a joint sitting"
+      ],
+      "correctAnswerIndex": 3,
+      "explanation": "Article 108 explicitly excludes Money Bills (and Constitutional Amendment Bills) from a joint sitting of both Houses. The Lok Sabha has overriding authority over a Money Bill."
+    },
+    {
+      "id": "UPSC-POL-005",
+      "topic": "Polity",
+      "subTopic": "Schedules & Anti-Defection",
+      "text": "Which Schedule of the Constitution of India contains provisions relating to disqualification of Members of Parliament and State Legislatures on the ground of defection?",
+      "options": [
+        "Eighth Schedule",
+        "Ninth Schedule",
+        "Tenth Schedule",
+        "Eleventh Schedule"
+      ],
+      "correctAnswerIndex": 2,
+      "explanation": "The Tenth Schedule, popularly known as the Anti-Defection Law, was added to the Constitution by the 52nd Amendment Act, 1985."
+    },
+    {
+      "id": "UPSC-HIS-001",
+      "topic": "History",
+      "subTopic": "Indus Valley Civilization",
+      "text": "Which one of the following ancient towns is well-known for its elaborate system of water harvesting and management by building a series of dams and channelizing water into connected reservoirs?",
+      "options": [
+        "Dholavira",
+        "Kalibangan",
+        "Rakhigarhi",
+        "Ropar"
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "Dholavira, located in the Rann of Kutch (Gujarat), is renowned for its sophisticated Harappan water conservation system featuring stone-lined reservoirs, dams, and storm-water channels."
+    },
+    {
+      "id": "UPSC-HIS-002",
+      "topic": "History",
+      "subTopic": "Gupta Period Administration",
+      "text": "With reference to the history of India, the terms 'kulyavapa' and 'dronavapa' denote:",
+      "options": [
+        "Measurement of land",
+        "Coins of different monetary value",
+        "Classification of urban land",
+        "Religious rituals"
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "In Gupta-period inscriptions (such as the Damodarpur copper-plate inscriptions from Bengal), 'kulyavapa' and 'dronavapa' were units of land measurement based on the area required to sow one kulya or drona of seed."
+    },
+    {
+      "id": "UPSC-HIS-003",
+      "topic": "History",
+      "subTopic": "Indian National Movement",
+      "text": "The 'Swadeshi' and 'Boycott' were adopted as methods of struggle for the first time during the:",
+      "options": [
+        "Agitation against the Partition of Bengal",
+        "Home Rule Movement",
+        "Non-Cooperation Movement",
+        "Visit of the Simon Commission to India"
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "Swadeshi and Boycott were formally adopted as methods of mass political struggle in 1905 during the agitation against Lord Curzon's Partition of Bengal."
+    },
+    {
+      "id": "UPSC-HIS-004",
+      "topic": "History",
+      "subTopic": "Gandhian & National Movement",
+      "text": "The 1929 Session of the Indian National Congress is of significance in the history of the Freedom Movement because the:",
+      "options": [
+        "Attainment of Self-Government was declared as the objective of the Congress",
+        "Attainment of Poorna Swaraj was adopted as the goal of the Congress",
+        "Non-Cooperation Movement was launched",
+        "Decision to participate in the Round Table Conference in London was taken"
+      ],
+      "correctAnswerIndex": 1,
+      "explanation": "At the Lahore Session in December 1929, presided over by Jawaharlal Nehru, the Indian National Congress passed the historic 'Poorna Swaraj' (Complete Independence) resolution."
+    },
+    {
+      "id": "UPSC-HIS-005",
+      "topic": "History",
+      "subTopic": "Constitutional Developments",
+      "text": "In the context of Indian history, the principle of 'Dyarchy (diarchy)' refers to:",
+      "options": [
+        "Division of the central legislature into two houses",
+        "Introduction of double government, i.e., Central and State governments",
+        "Having two sets of rulers; one in London and another in Delhi",
+        "Division of the subjects delegated to the provinces into two categories"
+      ],
+      "correctAnswerIndex": 3,
+      "explanation": "Introduced by the Government of India Act, 1919 (Montagu-Chelmsford Reforms), Dyarchy divided provincial subjects into 'Reserved' (administered by the Governor and Executive Council) and 'Transferred' (administered by Ministers responsible to the legislative council)."
+    }
+  ]
+}
+

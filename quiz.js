@@ -1,0 +1,905 @@
+/**
+ * PrepPulse — Quiz Engine
+ * Features:
+ * - Dynamic exam catalog + JSON exam loading (fallback to exam.json)
+ * - Full Mock with selectable question count + Fisher-Yates randomization
+ * - Topic-Wise practice with per-topic question count steppers
+ * - Real govt exam pace timer: totalSeconds = selectedCount * secondsPerQuestion
+ * - Sequential test-taker numbering (#1, #2...) + subtle developer Question ID badge
+ * - Question palette (desktop sidebar + mobile drawer), Mark for Review, hidden stopwatch
+ * - Immediate review + Google Apps Script POST + localStorage backup with Q&A snapshot
+ */
+(function () {
+  const { escapeHtml, formatClock, formatDurationHuman, isWebhookConfigured } = window.AppUtils;
+  const CFG = window.APP_CONFIG || {};
+
+  const state = {
+    catalog: [],
+    selectedCatalogItem: null,
+    examData: null,
+    mode: "full", // "full" | "topic"
+    fullQuestionCount: 10,
+    topicCounts: new Map(), // topic -> selected count
+
+    // Active test runtime
+    activeQuestions: [],
+    currentIndex: 0,
+    answers: [],
+    marked: [],
+    visited: [],
+    timeSpentMs: [],
+    activeQuestionStartedAt: null,
+    testStartedAt: null,
+    totalBudgetSeconds: 0,
+    remainingSeconds: 0,
+    timerInterval: null,
+    submitted: false,
+
+    // Review state
+    lastPayload: null,
+    reviewFilter: "all"
+  };
+
+  const els = {
+    loadingView: document.getElementById("loadingView"),
+    loadingStatus: document.getElementById("loadingStatus"),
+    lobbyView: document.getElementById("lobbyView"),
+    quizView: document.getElementById("quizView"),
+    reviewView: document.getElementById("reviewView"),
+
+    lobbyExamTitle: document.getElementById("lobbyExamTitle"),
+    examSwitcherGrid: document.getElementById("examSwitcherGrid"),
+    modeFullBtn: document.getElementById("modeFullBtn"),
+    modeTopicBtn: document.getElementById("modeTopicBtn"),
+    fullModeWrap: document.getElementById("fullModeWrap"),
+    fullAvailHint: document.getElementById("fullAvailHint"),
+    fullPresetPills: document.getElementById("fullPresetPills"),
+    fullMinusBtn: document.getElementById("fullMinusBtn"),
+    fullCountInput: document.getElementById("fullCountInput"),
+    fullPlusBtn: document.getElementById("fullPlusBtn"),
+
+    topicSelectorWrap: document.getElementById("topicSelectorWrap"),
+    selectAllTopicsBtn: document.getElementById("selectAllTopicsBtn"),
+    clearAllTopicsBtn: document.getElementById("clearAllTopicsBtn"),
+    topicAllocGrid: document.getElementById("topicAllocGrid"),
+
+    lobbyQCount: document.getElementById("lobbyQCount"),
+    lobbyTimeLimit: document.getElementById("lobbyTimeLimit"),
+    lobbyPaceSub: document.getElementById("lobbyPaceSub"),
+    lobbyMarking: document.getElementById("lobbyMarking"),
+    lobbyTopicsSummary: document.getElementById("lobbyTopicsSummary"),
+    startExamBtn: document.getElementById("startExamBtn"),
+
+    quizHeaderTitle: document.getElementById("quizHeaderTitle"),
+    quizProgressText: document.getElementById("quizProgressText"),
+    timerDisplay: document.getElementById("timerDisplay"),
+    timerText: document.getElementById("timerText"),
+    progressFill: document.getElementById("progressFill"),
+    qNumberLabel: document.getElementById("qNumberLabel"),
+    qTopicBadge: document.getElementById("qTopicBadge"),
+    qSubTopicBadge: document.getElementById("qSubTopicBadge"),
+    qDevIdBadge: document.getElementById("qDevIdBadge"),
+    markReviewBtn: document.getElementById("markReviewBtn"),
+    markReviewLabel: document.getElementById("markReviewLabel"),
+    qText: document.getElementById("qText"),
+    optionsList: document.getElementById("optionsList"),
+    prevBtn: document.getElementById("prevBtn"),
+    clearBtn: document.getElementById("clearBtn"),
+    nextBtn: document.getElementById("nextBtn"),
+    submitQuizBtn: document.getElementById("submitQuizBtn"),
+
+    mobilePaletteBtn: document.getElementById("mobilePaletteBtn"),
+    closePaletteBtn: document.getElementById("closePaletteBtn"),
+    paletteBackdrop: document.getElementById("paletteBackdrop"),
+    palettePanel: document.getElementById("palettePanel"),
+    paletteGrid: document.getElementById("paletteGrid"),
+    paletteSubmitBtn: document.getElementById("paletteSubmitBtn"),
+
+    confirmModal: document.getElementById("confirmModal"),
+    confirmSummaryText: document.getElementById("confirmSummaryText"),
+    cancelSubmitBtn: document.getElementById("cancelSubmitBtn"),
+    confirmSubmitBtn: document.getElementById("confirmSubmitBtn"),
+
+    reviewExamBadge: document.getElementById("reviewExamBadge"),
+    reviewExamTitle: document.getElementById("reviewExamTitle"),
+    reviewFinalScore: document.getElementById("reviewFinalScore"),
+    reviewMaxScore: document.getElementById("reviewMaxScore"),
+    resCorrect: document.getElementById("resCorrect"),
+    resIncorrect: document.getElementById("resIncorrect"),
+    resUnanswered: document.getElementById("resUnanswered"),
+    resAccuracy: document.getElementById("resAccuracy"),
+    resTotalTime: document.getElementById("resTotalTime"),
+    syncStatusText: document.getElementById("syncStatusText"),
+    retrySyncBtn: document.getElementById("retrySyncBtn"),
+    retakeBtn: document.getElementById("retakeBtn"),
+    reviewFilterTabs: document.getElementById("reviewFilterTabs"),
+    reviewList: document.getElementById("reviewList")
+  };
+
+  async function init() {
+    bindEvents();
+    try {
+      await loadCatalog();
+      const firstFile = (state.catalog[0] && state.catalog[0].file) || CFG.DEFAULT_EXAM_FILE || "exam.json";
+      await loadExamFile(firstFile, state.catalog[0] || null);
+      showView("lobby");
+    } catch (err) {
+      els.loadingStatus.innerHTML = `Could not load exam data. If opening locally, start a local server (e.g. <code>python -m http.server</code>) instead of <code>file://</code>. <br><small>${escapeHtml(err.message)}</small>`;
+    }
+  }
+
+  async function loadCatalog() {
+    const catalogFile = CFG.CATALOG_FILE || "exams.json";
+    try {
+      const res = await fetch(catalogFile, { cache: "no-store" });
+      if (!res.ok) throw new Error("Catalog missing");
+      const data = await res.json();
+      if (Array.isArray(data.exams) && data.exams.length > 0) {
+        state.catalog = data.exams;
+        return;
+      }
+    } catch (_) {
+      // Fallback to exam.json
+    }
+    state.catalog = [
+      {
+        examId: "default-exam",
+        category: "UPSC Prelims",
+        title: "UPSC Prelims Mock Test",
+        description: "Loaded from exam.json",
+        file: CFG.DEFAULT_EXAM_FILE || "exam.json",
+        markingLabel: "+2 / -0.66"
+      }
+    ];
+  }
+
+  async function loadExamFile(filePath, catalogItem) {
+    const res = await fetch(filePath, { cache: "no-store" });
+    if (!res.ok) throw new Error(`HTTP ${res.status} loading ${filePath}`);
+    const data = await res.json();
+    if (!Array.isArray(data.questions) || data.questions.length === 0) {
+      throw new Error(`${filePath} has no questions.`);
+    }
+
+    state.examData = data;
+    state.selectedCatalogItem = catalogItem;
+    state.mode = "full";
+    state.fullQuestionCount = data.questions.length;
+
+    state.topicCounts = new Map();
+    for (const { topic, count } of getTopicsList(data.questions)) {
+      state.topicCounts.set(topic, count);
+    }
+    renderLobby();
+  }
+
+  function shuffleCopy(arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function getTopicsList(questions) {
+    const counts = new Map();
+    for (const q of questions) {
+      const topic = q.topic || "General";
+      counts.set(topic, (counts.get(topic) || 0) + 1);
+    }
+    return Array.from(counts.entries()).map(([topic, count]) => ({ topic, count }));
+  }
+
+  function getMarkingRules(exam) {
+    const pos = typeof exam.positiveMarks === "number" ? exam.positiveMarks : 2;
+    const neg = typeof exam.negativeMarks === "number" ? exam.negativeMarks : 0.66;
+    return { pos, neg };
+  }
+
+  function getSecondsPerQuestion(exam) {
+    if (typeof exam.secondsPerQuestion === "number" && exam.secondsPerQuestion > 0) {
+      return exam.secondsPerQuestion;
+    }
+    const totalQ = Math.max(1, exam.questions.length);
+    const mins = Number(exam.timeLimitMinutes) || 15;
+    return Math.round((mins * 60) / totalQ);
+  }
+
+  function getSelectedCount() {
+    if (!state.examData) return 0;
+    if (state.mode === "full") {
+      return Math.max(0, Math.min(state.examData.questions.length, state.fullQuestionCount));
+    }
+    let sum = 0;
+    for (const val of state.topicCounts.values()) sum += val;
+    return sum;
+  }
+
+  function buildSessionQuestions() {
+    const all = state.examData.questions;
+    if (state.mode === "full") {
+      const count = Math.max(1, Math.min(all.length, state.fullQuestionCount));
+      return shuffleCopy(all).slice(0, count);
+    }
+
+    const picked = [];
+    for (const { topic } of getTopicsList(all)) {
+      const wanted = state.topicCounts.get(topic) || 0;
+      if (wanted <= 0) continue;
+      const pool = shuffleCopy(all.filter((q) => (q.topic || "General") === topic));
+      picked.push(...pool.slice(0, wanted));
+    }
+    return shuffleCopy(picked);
+  }
+
+  function renderLobby() {
+    const exam = state.examData;
+    const totalAvail = exam.questions.length;
+    els.lobbyExamTitle.textContent = exam.title || "Mock Test";
+
+    // Exam switcher
+    els.examSwitcherGrid.innerHTML = state.catalog
+      .map((item, idx) => {
+        const isSelected = state.selectedCatalogItem
+          ? state.selectedCatalogItem.file === item.file
+          : idx === 0;
+        return `
+          <button type="button" class="exam-choice ${isSelected ? "selected" : ""}" data-catalog-idx="${idx}">
+            <div class="exam-choice-top">
+              <span class="badge badge-primary">${escapeHtml(item.category || "Exam")}</span>
+              <span class="badge badge-neutral mono">${escapeHtml(item.markingLabel || "+2 / -0.66")}</span>
+            </div>
+            <div class="exam-choice-title">${escapeHtml(item.title)}</div>
+            <div class="exam-choice-desc">${escapeHtml(item.description || "")}</div>
+          </button>
+        `;
+      })
+      .join("");
+
+    // Mode tabs
+    els.modeFullBtn.classList.toggle("active", state.mode === "full");
+    els.modeTopicBtn.classList.toggle("active", state.mode === "topic");
+    els.fullModeWrap.classList.toggle("hidden", state.mode !== "full");
+    els.topicSelectorWrap.classList.toggle("hidden", state.mode !== "topic");
+
+    // Full mock controls
+    els.fullAvailHint.textContent = `Randomized from ${totalAvail} available question${totalAvail === 1 ? "" : "s"}`;
+    els.fullCountInput.max = String(totalAvail);
+    els.fullCountInput.value = String(state.fullQuestionCount);
+    els.fullMinusBtn.disabled = state.fullQuestionCount <= 1;
+    els.fullPlusBtn.disabled = state.fullQuestionCount >= totalAvail;
+
+    const presets = [3, 5, 10, 25, 50, 100].filter((n) => n < totalAvail);
+    presets.push(totalAvail);
+    els.fullPresetPills.innerHTML = presets
+      .map((n) => {
+        const label = n === totalAvail ? `All (${n})` : String(n);
+        const active = state.fullQuestionCount === n;
+        return `<button type="button" class="preset-pill ${active ? "active" : ""}" data-full-preset="${n}">${label}</button>`;
+      })
+      .join("");
+
+    // Topic-wise per-topic steppers
+    const topics = getTopicsList(exam.questions);
+    els.topicAllocGrid.innerHTML = topics
+      .map(({ topic, count }) => {
+        const chosen = state.topicCounts.get(topic) || 0;
+        return `
+          <div class="topic-alloc-card ${chosen > 0 ? "active" : ""}">
+            <div class="topic-alloc-info">
+              <div class="topic-alloc-name">${escapeHtml(topic)}</div>
+              <div class="topic-alloc-avail">${count} available</div>
+            </div>
+            <div class="stepper">
+              <button type="button" class="stepper-btn" data-topic-delta="-1" data-topic="${escapeHtml(topic)}" ${chosen <= 0 ? "disabled" : ""} aria-label="Decrease ${escapeHtml(topic)}">&minus;</button>
+              <input type="number" class="stepper-input" min="0" max="${count}" value="${chosen}" data-topic-input="${escapeHtml(topic)}" aria-label="${escapeHtml(topic)} count" />
+              <button type="button" class="stepper-btn" data-topic-delta="1" data-topic="${escapeHtml(topic)}" ${chosen >= count ? "disabled" : ""} aria-label="Increase ${escapeHtml(topic)}">+</button>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
+    updateLobbySummary();
+  }
+
+  function updateLobbySummary() {
+    const selectedCount = getSelectedCount();
+    const secPerQ = getSecondsPerQuestion(state.examData);
+    const totalSeconds = selectedCount * secPerQ;
+    const { pos, neg } = getMarkingRules(state.examData);
+
+    let activeTopics = [];
+    if (state.mode === "full") {
+      activeTopics = getTopicsList(state.examData.questions).map((t) => t.topic);
+    } else {
+      for (const [topic, val] of state.topicCounts.entries()) {
+        if (val > 0) activeTopics.push(`${topic} (${val})`);
+      }
+    }
+
+    els.lobbyQCount.textContent = String(selectedCount);
+    els.lobbyTimeLimit.textContent = selectedCount > 0 ? formatClock(totalSeconds) : "00:00";
+    els.lobbyPaceSub.textContent = state.examData.paceLabel || `${secPerQ}s / Q (Exam pace)`;
+    els.lobbyMarking.textContent = `+${pos} / -${neg}`;
+    els.lobbyTopicsSummary.textContent = activeTopics.length
+      ? activeTopics.join(" • ")
+      : "Select at least 1 question";
+    els.startExamBtn.disabled = selectedCount <= 0;
+  }
+
+  // =========================================================================
+  // Quiz Lifecycle & Hidden Stopwatch
+  // =========================================================================
+  function startQuiz() {
+    const questions = buildSessionQuestions();
+    if (!questions.length) return;
+
+    state.activeQuestions = questions;
+    state.currentIndex = 0;
+    state.answers = new Array(questions.length).fill(null);
+    state.marked = new Array(questions.length).fill(false);
+    state.visited = new Array(questions.length).fill(false);
+    state.timeSpentMs = new Array(questions.length).fill(0);
+    state.submitted = false;
+
+    const secPerQ = getSecondsPerQuestion(state.examData);
+    state.totalBudgetSeconds = questions.length * secPerQ;
+    state.remainingSeconds = state.totalBudgetSeconds;
+    state.testStartedAt = Date.now();
+    state.activeQuestionStartedAt = Date.now();
+    state.visited[0] = true;
+
+    const chosenTopics = getTopicsList(questions).map((t) => t.topic);
+    const modeSuffix =
+      state.mode === "topic"
+        ? ` • ${chosenTopics.join(", ")} (${questions.length}Q)`
+        : ` (${questions.length}Q)`;
+    els.quizHeaderTitle.textContent = `${state.examData.title}${modeSuffix}`;
+
+    showView("quiz");
+    renderQuestion();
+    renderPalette();
+    startTimer();
+  }
+
+  function commitActiveQuestionTime() {
+    if (state.activeQuestionStartedAt === null || state.submitted) return;
+    const now = Date.now();
+    const delta = Math.max(0, now - state.activeQuestionStartedAt);
+    state.timeSpentMs[state.currentIndex] += delta;
+    state.activeQuestionStartedAt = now;
+  }
+
+  function goToQuestion(nextIndex) {
+    if (nextIndex < 0 || nextIndex >= state.activeQuestions.length) return;
+    commitActiveQuestionTime();
+    state.currentIndex = nextIndex;
+    state.visited[nextIndex] = true;
+    state.activeQuestionStartedAt = Date.now();
+    renderQuestion();
+    renderPalette();
+  }
+
+  function startTimer() {
+    clearInterval(state.timerInterval);
+    updateTimerDisplay();
+    state.timerInterval = setInterval(() => {
+      state.remainingSeconds -= 1;
+      updateTimerDisplay();
+      if (state.remainingSeconds <= 0) {
+        clearInterval(state.timerInterval);
+        finalizeQuiz(true);
+      }
+    }, 1000);
+  }
+
+  function updateTimerDisplay() {
+    els.timerText.textContent = formatClock(state.remainingSeconds);
+    els.timerDisplay.classList.remove("warning", "urgent");
+    if (state.remainingSeconds <= 60) {
+      els.timerDisplay.classList.add("urgent");
+    } else if (state.remainingSeconds <= Math.max(90, Math.floor(state.totalBudgetSeconds * 0.2))) {
+      els.timerDisplay.classList.add("warning");
+    }
+  }
+
+  function renderQuestion() {
+    const q = state.activeQuestions[state.currentIndex];
+    const total = state.activeQuestions.length;
+    const selected = state.answers[state.currentIndex];
+    const isMarked = state.marked[state.currentIndex];
+
+    els.quizProgressText.textContent = `Question ${state.currentIndex + 1} of ${total} (Randomized)`;
+    els.progressFill.style.width = `${((state.currentIndex + 1) / total) * 100}%`;
+
+    // Sequential user-facing number + subtle developer Question ID
+    els.qNumberLabel.textContent = `#${state.currentIndex + 1}`;
+    els.qTopicBadge.textContent = q.topic || "General";
+    els.qSubTopicBadge.textContent = q.subTopic || "Concept";
+    els.qDevIdBadge.textContent = `ID: ${q.id || `Q${state.currentIndex + 1}`}`;
+    els.qText.textContent = q.text;
+
+    els.markReviewBtn.classList.toggle("is-marked", isMarked);
+    els.markReviewLabel.textContent = isMarked ? "Marked" : "Mark for Review";
+
+    const letters = ["A", "B", "C", "D"];
+    els.optionsList.innerHTML = q.options
+      .map((opt, idx) => {
+        const isSelected = selected === idx;
+        return `
+          <button type="button" class="option-btn ${isSelected ? "selected" : ""}" data-opt-idx="${idx}" role="radio" aria-checked="${isSelected}">
+            <span class="option-key">${letters[idx] || idx + 1}</span>
+            <span class="option-label">${escapeHtml(opt)}</span>
+          </button>
+        `;
+      })
+      .join("");
+
+    els.prevBtn.disabled = state.currentIndex === 0;
+    els.nextBtn.disabled = state.currentIndex === total - 1;
+    els.clearBtn.disabled = selected === null;
+  }
+
+  function renderPalette() {
+    els.paletteGrid.innerHTML = state.activeQuestions
+      .map((_, idx) => {
+        const answered = state.answers[idx] !== null;
+        const marked = state.marked[idx];
+        const isCurrent = idx === state.currentIndex;
+
+        const classes = ["pal-btn"];
+        if (answered && marked) classes.push("answered-marked");
+        else if (marked) classes.push("marked");
+        else if (answered) classes.push("answered");
+        if (isCurrent) classes.push("current");
+
+        return `<button type="button" class="${classes.join(" ")}" data-pal-idx="${idx}" aria-label="Go to question ${idx + 1}">${idx + 1}</button>`;
+      })
+      .join("");
+  }
+
+  function openConfirmModal() {
+    const total = state.activeQuestions.length;
+    const answered = state.answers.filter((a) => a !== null).length;
+    const marked = state.marked.filter(Boolean).length;
+    const unanswered = total - answered;
+    els.confirmSummaryText.innerHTML = `
+      You have answered <strong>${answered}</strong> of <strong>${total}</strong> questions
+      (${unanswered} unanswered${marked ? `, ${marked} marked for review` : ""}).
+      Once submitted, the timer stops and your score will be finalized.
+    `;
+    els.confirmModal.classList.remove("hidden");
+  }
+
+  function closeConfirmModal() {
+    els.confirmModal.classList.add("hidden");
+  }
+
+  function toggleMobilePalette(open) {
+    els.palettePanel.classList.toggle("mobile-open", open);
+    els.paletteBackdrop.classList.toggle("mobile-open", open);
+  }
+
+  // =========================================================================
+  // Scoring, Review & Webhook Submission
+  // =========================================================================
+  function finalizeQuiz(isTimeout) {
+    if (state.submitted) return;
+    commitActiveQuestionTime();
+    state.submitted = true;
+    clearInterval(state.timerInterval);
+    closeConfirmModal();
+    toggleMobilePalette(false);
+
+    const { pos, neg } = getMarkingRules(state.examData);
+    let correctCount = 0;
+    let incorrectCount = 0;
+    let unansweredCount = 0;
+
+    const questionLog = state.activeQuestions.map((q, idx) => {
+      const selected = state.answers[idx];
+      const isUnanswered = selected === null;
+      const isCorrect = !isUnanswered && selected === q.correctAnswerIndex;
+      let status = "unanswered";
+      if (!isUnanswered) {
+        if (isCorrect) {
+          correctCount += 1;
+          status = "correct";
+        } else {
+          incorrectCount += 1;
+          status = "incorrect";
+        }
+      } else {
+        unansweredCount += 1;
+      }
+
+      const timeSpentSeconds = Math.max(0, Math.round(state.timeSpentMs[idx] / 1000));
+      return {
+        questionId: q.id || `Q${idx + 1}`,
+        topic: q.topic || "General",
+        subTopic: q.subTopic || "",
+        selectedAnswerIndex: selected,
+        correctAnswerIndex: q.correctAnswerIndex,
+        isCorrect,
+        status,
+        markedForReview: Boolean(state.marked[idx]),
+        timeSpentSeconds,
+        // Snapshot stored locally for offline history Q&A view (stripped before Apps Script POST)
+        _snapshot: {
+          text: q.text,
+          options: q.options,
+          explanation: q.explanation || ""
+        }
+      };
+    });
+
+    const rawScore = correctCount * pos - incorrectCount * neg;
+    const finalScore = Number(rawScore.toFixed(2));
+    const maxScore = Number((state.activeQuestions.length * pos).toFixed(2));
+    const totalTimeSeconds = Math.max(1, Math.round((Date.now() - state.testStartedAt) / 1000));
+    const examDate = new Date().toISOString();
+    const attemptId = `${state.examData.examId || "exam"}_${Date.now()}`;
+
+    const modeLabel =
+      state.mode === "topic"
+        ? `Topic (${getTopicsList(state.activeQuestions).map((t) => `${t.topic}:${t.count}`).join(", ")})`
+        : `Mock (${state.activeQuestions.length}Q)`;
+
+    const localPayload = {
+      attemptId,
+      examId: state.examData.examId || "upsc-exam",
+      examTitle: state.examData.title || "Mock Test",
+      category: state.examData.category || (state.selectedCatalogItem && state.selectedCatalogItem.category) || "UPSC Prelims",
+      mode: modeLabel,
+      examDate,
+      totalTimeSeconds,
+      finalScore,
+      maxScore,
+      totalQuestions: state.activeQuestions.length,
+      correctCount,
+      incorrectCount,
+      unansweredCount,
+      timedOut: Boolean(isTimeout),
+      questionLog
+    };
+
+    // Clean network payload without bulky _snapshot objects
+    const networkPayload = {
+      ...localPayload,
+      questionLog: questionLog.map(({ _snapshot, ...rest }) => rest)
+    };
+
+    state.lastPayload = { localPayload, networkPayload };
+    saveAttemptLocally(localPayload);
+    renderReview(localPayload);
+    showView("review");
+    postAttemptToWebhook(networkPayload);
+  }
+
+  function saveAttemptLocally(payload) {
+    try {
+      const key = CFG.LOCAL_STORAGE_KEY || "preppulse_attempts_v1";
+      const existing = JSON.parse(localStorage.getItem(key) || "[]");
+      existing.push(payload);
+      localStorage.setItem(key, JSON.stringify(existing.slice(-100)));
+    } catch (_) {
+      // Ignore storage quota errors
+    }
+  }
+
+  async function postAttemptToWebhook(payload) {
+    els.retrySyncBtn.classList.add("hidden");
+
+    if (!isWebhookConfigured()) {
+      els.syncStatusText.innerHTML =
+        `<span class="badge badge-warning">Saved Locally</span> Connect your Google Apps Script URL in <code>config.js</code> to sync to Google Sheets.`;
+      return;
+    }
+
+    els.syncStatusText.textContent = "Syncing attempt to Google Sheets...";
+    try {
+      const res = await fetch(CFG.APPS_SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json().catch(() => ({ status: "ok" }));
+      if (data.status === "error") throw new Error(data.message || "Script error");
+      els.syncStatusText.innerHTML =
+        `<span class="badge badge-success">Synced to Google Sheets</span> Your score and per-question timings are saved.`;
+    } catch (err) {
+      els.syncStatusText.innerHTML =
+        `<span class="badge badge-danger">Sync Failed</span> Saved locally in browser. (${escapeHtml(err.message)})`;
+      els.retrySyncBtn.classList.remove("hidden");
+    }
+  }
+
+  function renderReview(payload) {
+    const attempted = payload.correctCount + payload.incorrectCount;
+    const accuracy = attempted > 0 ? Math.round((payload.correctCount / attempted) * 100) : 0;
+
+    els.reviewExamBadge.textContent = `${payload.category} • ${payload.mode}`;
+    els.reviewExamTitle.textContent = payload.timedOut
+      ? `Time Up — ${payload.examTitle}`
+      : payload.examTitle;
+    els.reviewFinalScore.textContent = payload.finalScore.toFixed(2);
+    els.reviewMaxScore.textContent = `/ ${payload.maxScore}`;
+
+    els.resCorrect.textContent = String(payload.correctCount);
+    els.resIncorrect.textContent = String(payload.incorrectCount);
+    els.resUnanswered.textContent = String(payload.unansweredCount);
+    els.resAccuracy.textContent = `${accuracy}%`;
+    els.resTotalTime.textContent = formatDurationHuman(payload.totalTimeSeconds);
+
+    state.reviewFilter = "all";
+    updateReviewFilterTabs();
+    renderReviewQuestions();
+  }
+
+  function updateReviewFilterTabs() {
+    els.reviewFilterTabs.querySelectorAll(".filter-tab").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.filter === state.reviewFilter);
+    });
+  }
+
+  function renderReviewQuestions() {
+    const letters = ["A", "B", "C", "D"];
+    const log = state.lastPayload ? state.lastPayload.localPayload.questionLog : [];
+
+    const filtered = state.activeQuestions
+      .map((q, idx) => ({ q, entry: log[idx], idx }))
+      .filter(({ entry }) => {
+        if (state.reviewFilter === "all") return true;
+        if (state.reviewFilter === "marked") return entry.markedForReview;
+        return entry.status === state.reviewFilter;
+      });
+
+    if (!filtered.length) {
+      els.reviewList.innerHTML = `<div class="card empty-state">No questions match this filter.</div>`;
+      return;
+    }
+
+    els.reviewList.innerHTML = filtered
+      .map(({ q, entry, idx }) => {
+        const { pos, neg } = getMarkingRules(state.examData);
+        let statusBadge = `<span class="badge badge-neutral">Unanswered (0)</span>`;
+        if (entry.status === "correct") {
+          statusBadge = `<span class="badge badge-success">Correct (+${pos})</span>`;
+        } else if (entry.status === "incorrect") {
+          statusBadge = `<span class="badge badge-danger">Incorrect (-${neg})</span>`;
+        }
+
+        const optionsHtml = q.options
+          .map((opt, oIdx) => {
+            const isCorrect = oIdx === q.correctAnswerIndex;
+            const isUserChoice = oIdx === entry.selectedAnswerIndex;
+            let cls = "review-opt";
+            let tag = "";
+            if (isCorrect) {
+              cls += " is-correct";
+              tag = `<span class="badge badge-success">Correct Answer</span>`;
+            } else if (isUserChoice) {
+              cls += " is-wrong";
+              tag = `<span class="badge badge-danger">Your Choice</span>`;
+            }
+            return `
+              <div class="${cls}">
+                <span><strong>${letters[oIdx]}.</strong> ${escapeHtml(opt)}</span>
+                ${tag}
+              </div>
+            `;
+          })
+          .join("");
+
+        return `
+          <article class="card review-item">
+            <div class="question-header" style="margin-bottom:0;">
+              <div class="question-tags">
+                <span class="question-num">#${idx + 1}</span>
+                <span class="badge badge-primary">${escapeHtml(q.topic)}</span>
+                ${q.subTopic ? `<span class="badge badge-neutral">${escapeHtml(q.subTopic)}</span>` : ""}
+                <span class="dev-id-badge" title="Developer Question ID">ID: ${escapeHtml(entry.questionId)}</span>
+                ${entry.markedForReview ? `<span class="badge badge-review">Marked</span>` : ""}
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="badge badge-neutral mono">${entry.timeSpentSeconds}s spent</span>
+                ${statusBadge}
+              </div>
+            </div>
+            <p class="question-text" style="margin:0;">${escapeHtml(q.text)}</p>
+            <div class="review-options">${optionsHtml}</div>
+            <div class="explanation-box">
+              <strong>Explanation:</strong> ${escapeHtml(q.explanation || "No explanation provided.")}
+            </div>
+          </article>
+        `;
+      })
+      .join("");
+  }
+
+  function showView(name) {
+    els.loadingView.classList.toggle("hidden", name !== "loading");
+    els.lobbyView.classList.toggle("hidden", name !== "lobby");
+    els.quizView.classList.toggle("hidden", name !== "quiz");
+    els.reviewView.classList.toggle("hidden", name !== "review");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  // =========================================================================
+  // Event Listeners
+  // =========================================================================
+  function bindEvents() {
+    els.examSwitcherGrid.addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-catalog-idx]");
+      if (!btn) return;
+      const item = state.catalog[Number(btn.dataset.catalogIdx)];
+      if (!item) return;
+      try {
+        await loadExamFile(item.file, item);
+      } catch (err) {
+        alert(`Could not load ${item.file}: ${err.message}`);
+      }
+    });
+
+    [els.modeFullBtn, els.modeTopicBtn].forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.mode = btn.dataset.mode;
+        renderLobby();
+      });
+    });
+
+    // Full Mock question count controls
+    els.fullPresetPills.addEventListener("click", (e) => {
+      const pill = e.target.closest("[data-full-preset]");
+      if (!pill || !state.examData) return;
+      state.fullQuestionCount = Number(pill.dataset.fullPreset);
+      renderLobby();
+    });
+
+    els.fullMinusBtn.addEventListener("click", () => {
+      if (!state.examData) return;
+      state.fullQuestionCount = Math.max(1, state.fullQuestionCount - 1);
+      renderLobby();
+    });
+
+    els.fullPlusBtn.addEventListener("click", () => {
+      if (!state.examData) return;
+      state.fullQuestionCount = Math.min(state.examData.questions.length, state.fullQuestionCount + 1);
+      renderLobby();
+    });
+
+    els.fullCountInput.addEventListener("change", () => {
+      if (!state.examData) return;
+      const max = state.examData.questions.length;
+      const parsed = parseInt(els.fullCountInput.value, 10);
+      state.fullQuestionCount = Number.isNaN(parsed) ? max : Math.max(1, Math.min(max, parsed));
+      renderLobby();
+    });
+
+    // Topic-Wise per-topic count controls
+    els.topicAllocGrid.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-topic-delta]");
+      if (!btn || !state.examData) return;
+      const topic = btn.dataset.topic;
+      const delta = Number(btn.dataset.topicDelta);
+      const max = getTopicsList(state.examData.questions).find((t) => t.topic === topic)?.count || 0;
+      const next = Math.max(0, Math.min(max, (state.topicCounts.get(topic) || 0) + delta));
+      state.topicCounts.set(topic, next);
+      renderLobby();
+    });
+
+    els.topicAllocGrid.addEventListener("change", (e) => {
+      const input = e.target.closest("[data-topic-input]");
+      if (!input || !state.examData) return;
+      const topic = input.dataset.topicInput;
+      const max = getTopicsList(state.examData.questions).find((t) => t.topic === topic)?.count || 0;
+      const parsed = parseInt(input.value, 10);
+      const next = Number.isNaN(parsed) ? 0 : Math.max(0, Math.min(max, parsed));
+      state.topicCounts.set(topic, next);
+      renderLobby();
+    });
+
+    els.selectAllTopicsBtn.addEventListener("click", () => {
+      if (!state.examData) return;
+      for (const { topic, count } of getTopicsList(state.examData.questions)) {
+        state.topicCounts.set(topic, count);
+      }
+      renderLobby();
+    });
+
+    els.clearAllTopicsBtn.addEventListener("click", () => {
+      if (!state.examData) return;
+      for (const { topic } of getTopicsList(state.examData.questions)) {
+        state.topicCounts.set(topic, 0);
+      }
+      renderLobby();
+    });
+
+    els.startExamBtn.addEventListener("click", startQuiz);
+
+    els.optionsList.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-opt-idx]");
+      if (!btn) return;
+      state.answers[state.currentIndex] = Number(btn.dataset.optIdx);
+      renderQuestion();
+      renderPalette();
+    });
+
+    els.markReviewBtn.addEventListener("click", () => {
+      state.marked[state.currentIndex] = !state.marked[state.currentIndex];
+      renderQuestion();
+      renderPalette();
+    });
+
+    els.clearBtn.addEventListener("click", () => {
+      state.answers[state.currentIndex] = null;
+      renderQuestion();
+      renderPalette();
+    });
+
+    els.prevBtn.addEventListener("click", () => goToQuestion(state.currentIndex - 1));
+    els.nextBtn.addEventListener("click", () => goToQuestion(state.currentIndex + 1));
+
+    els.paletteGrid.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-pal-idx]");
+      if (!btn) return;
+      goToQuestion(Number(btn.dataset.palIdx));
+      toggleMobilePalette(false);
+    });
+
+    els.mobilePaletteBtn.addEventListener("click", () => toggleMobilePalette(true));
+    els.closePaletteBtn.addEventListener("click", () => toggleMobilePalette(false));
+    els.paletteBackdrop.addEventListener("click", () => toggleMobilePalette(false));
+
+    els.submitQuizBtn.addEventListener("click", openConfirmModal);
+    els.paletteSubmitBtn.addEventListener("click", () => {
+      toggleMobilePalette(false);
+      openConfirmModal();
+    });
+    els.cancelSubmitBtn.addEventListener("click", closeConfirmModal);
+    els.confirmSubmitBtn.addEventListener("click", () => finalizeQuiz(false));
+
+    els.retrySyncBtn.addEventListener("click", () => {
+      if (state.lastPayload) postAttemptToWebhook(state.lastPayload.networkPayload);
+    });
+
+    els.retakeBtn.addEventListener("click", () => {
+      renderLobby();
+      showView("lobby");
+    });
+
+    els.reviewFilterTabs.addEventListener("click", (e) => {
+      const tab = e.target.closest("[data-filter]");
+      if (!tab) return;
+      state.reviewFilter = tab.dataset.filter;
+      updateReviewFilterTabs();
+      renderReviewQuestions();
+    });
+
+    // Keyboard shortcuts on desktop during active quiz
+    document.addEventListener("keydown", (e) => {
+      if (els.quizView.classList.contains("hidden") || !els.confirmModal.classList.contains("hidden")) {
+        return;
+      }
+      if (e.key === "ArrowLeft") goToQuestion(state.currentIndex - 1);
+      else if (e.key === "ArrowRight") goToQuestion(state.currentIndex + 1);
+      else if (["1", "2", "3", "4"].includes(e.key)) {
+        const idx = Number(e.key) - 1;
+        if (idx < state.activeQuestions[state.currentIndex].options.length) {
+          state.answers[state.currentIndex] = idx;
+          renderQuestion();
+          renderPalette();
+        }
+      } else if (e.key.toLowerCase() === "m") {
+        state.marked[state.currentIndex] = !state.marked[state.currentIndex];
+        renderQuestion();
+        renderPalette();
+      }
+    });
+  }
+
+  init();
+})();

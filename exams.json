@@ -1,0 +1,21 @@
+{
+  "exams": [
+    {
+      "examId": "upsc-gs1-pyq-01",
+      "category": "UPSC Prelims",
+      "title": "UPSC Prelims GS-I: Polity & History PYQs",
+      "description": "10 curated UPSC Prelims Previous Year Questions across Indian Polity and History.",
+      "file": "exam.json",
+      "markingLabel": "+2 / -0.66"
+    },
+    {
+      "examId": "ssc-state-psc-sample-01",
+      "category": "SSC & State PSC",
+      "title": "General Awareness & Aptitude Drill",
+      "description": "5-question quick practice set showing how easily other govt exams switch & score.",
+      "file": "exam-govt-sample.json",
+      "markingLabel": "+2 / -0.50"
+    }
+  ]
+}
+

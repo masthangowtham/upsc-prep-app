@@ -1,0 +1,82 @@
+{
+  "examId": "ssc-state-psc-sample-01",
+  "category": "SSC & State PSC",
+  "title": "General Awareness & Polity Drill (Sample)",
+  "timeLimitMinutes": 3,
+  "secondsPerQuestion": 36,
+  "paceLabel": "36s / Q (SSC Tier-I pace)",
+  "positiveMarks": 2,
+  "negativeMarks": 0.5,
+  "questions": [
+    {
+      "id": "SSC-ECO-001",
+      "topic": "Economy",
+      "subTopic": "Monetary Policy",
+      "text": "Who chairs the Monetary Policy Committee (MPC) of India?",
+      "options": [
+        "Union Finance Minister",
+        "Governor of the Reserve Bank of India",
+        "Chief Economic Advisor",
+        "Cabinet Secretary"
+      ],
+      "correctAnswerIndex": 1,
+      "explanation": "Under Section 45ZB of the RBI Act, 1934 (amended in 2016), the Governor of the Reserve Bank of India is the ex-officio Chairperson of the 6-member Monetary Policy Committee."
+    },
+    {
+      "id": "SSC-GEO-001",
+      "topic": "Geography",
+      "subTopic": "Indian Rivers",
+      "text": "Which of the following rivers flows westward into the Arabian Sea through a rift valley?",
+      "options": [
+        "Godavari",
+        "Mahanadi",
+        "Narmada",
+        "Kaveri"
+      ],
+      "correctAnswerIndex": 2,
+      "explanation": "The Narmada (along with the Tapi) flows westward through a rift valley between the Vindhya and Satpura ranges and drains into the Arabian Sea."
+    },
+    {
+      "id": "SSC-SCI-001",
+      "topic": "Science",
+      "subTopic": "Space & Tech",
+      "text": "Which Indian launch vehicle placed the Chandrayaan-3 spacecraft into its initial Earth parking orbit?",
+      "options": [
+        "PSLV-C57",
+        "LVM3-M4",
+        "SSLV-D2",
+        "GSLV-F12"
+      ],
+      "correctAnswerIndex": 1,
+      "explanation": "ISRO launched Chandrayaan-3 on 14 July 2023 aboard the Launch Vehicle Mark-3 (LVM3-M4) from Satish Dhawan Space Centre, Sriharikota."
+    },
+    {
+      "id": "SSC-POL-001",
+      "topic": "Polity",
+      "subTopic": "Constitutional Bodies",
+      "text": "Which Article of the Constitution of India provides for the Election Commission of India?",
+      "options": [
+        "Article 280",
+        "Article 315",
+        "Article 324",
+        "Article 352"
+      ],
+      "correctAnswerIndex": 2,
+      "explanation": "Article 324 vests the superintendence, direction, and control of elections to Parliament, State Legislatures, and the offices of President and Vice-President in the Election Commission."
+    },
+    {
+      "id": "SSC-ECO-002",
+      "topic": "Economy",
+      "subTopic": "Fiscal Policy",
+      "text": "In India, the Goods and Services Tax (GST) Council is a constitutional body established under which Article?",
+      "options": [
+        "Article 246A",
+        "Article 265",
+        "Article 279A",
+        "Article 280"
+      ],
+      "correctAnswerIndex": 2,
+      "explanation": "Inserted by the 101st Constitutional Amendment Act, 2016, Article 279A empowers the President to constitute the GST Council."
+    }
+  ]
+}
